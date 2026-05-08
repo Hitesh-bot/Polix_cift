@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title> CIFT | Home</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static',filename='bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Custom styles for this template -->
+    <link href="{{ url_for('static',filename='theme.css') }}" rel="stylesheet">
+  
+    <link href="/home/czti/user_area/prakriti/CZTI-fast-transients/blind_interface/templates/srno.js" rel="stylesheet">
+
+
+  </head> 
+  <body>
+
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="{{url_for('home')}}"> CIFT </a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav">
+            <li class="active"><a href="{{url_for('home')}}">Home</a></li>
+            <li><a href="{{url_for('home')}}">GRB Blind Search</a></li>
+            <li><a href="{{url_for('trighome')}}">Triggered Search</a></li>
+            <li><a href="{{url_for('scan')}}">Triggered Search Scanning Page</a></li>
+            <li><a href="{{url_for('bulk')}}">Bulk Triggered Search</a>/li>
+            <li><a href="{{url_for('add_tag')}}">Add Tag</a></li>
+            <li><a href="{{url_for('process_data')}}">Process Data</a></li>
+            <li><a href="{{url_for('get_diagnostics')}}">Diagnostics</a></li>
+            
+          </ul>
+        </div>
+      </div>
+    </nav>
+    <form method="POST" action="{{url_for('home')}}">
+    <div class="container theme-showcase col-sm-8 col-sm-offset-1 role= 'main'" >
+
+      <div class="row">
+        <div>
+          <div class="panel panel-primary">
+
+            <div class="panel-heading">
+            <h3 class="panel-title">GRB Search</h3>
+            </div>
+            <div class="panel-body">
+             
+                <div class="form-group">
+                  <label for="startdate">Start Date of the GRB Search</label>
+                  <input type="date" class="form-control" name="startdate" placeholder="START DATE">
+                </div>
+                <div class="form-group">
+                  <label for="enddate">End Date of the GRB Search</label>
+                  <input type="date" class="form-control" name="enddate" placeholder="END DATE">
+                </div>
+                <div class="form-group"><p> Type : <select name="evttype">
+                  {% for stat in statlist%}
+                  <option value="{{stat[0]}}" class="form-control">{{stat[0]}}</option>
+                  {% endfor %}
+                  <option value="none" class="form-control">Unchecked</option>
+                  <option value="all" class="form-control">All</option>
+                  <!-- <option value="unknown" class="form-control">Saved:Real-Unknown</option>
+                  <option value="known" class="form-control"> Saved:Real-Known </option>
+                  <option value="ambiguous"> Saved:ambiguous</option>
+                  <option value="special"> Saved:special</option>
+                  <option value="discarded">Discarded</option>
+                  <option value="saved">All Saved</option> -->
+                  </select></p>
+                </div>
+              <p><button type="submit" name="action" value="Submit">Search</button></p>
+            </div>
+            <div class="panel-body">
+          <h3 class="panel-title">Diagnostics</h3>
+          <input type= "submit" name="action" value = "Get_Diagnostics" placeholder="Go to diagnostics page">
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+
+
+  <h3>Stats for the past 15 days:</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th>Count</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for stat in statistics%}
+      <tr>
+        
+        <th>{{ stat[0] }}</th>
+        <td>{{stat[1]}}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </body>
+
+</html>

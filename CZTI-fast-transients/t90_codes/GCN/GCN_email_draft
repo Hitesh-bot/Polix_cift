@@ -1,0 +1,38 @@
+New detection: 
+The __Name_this_grb__ is detected in both CZTI and Veto. Please find the attached spectrograms (CZTI and Veto) and T90 results.
+Trigger time: 407164051 (UTC: __insert_utc_time__)
+Observation: __insert_obsid__
+Orbit: __insert_orbit__
+
+Parameters of the GRB (from CZT):
+Quadrants Used: A, B, C
+Time Binning: 0.1 s
+Time of Peak Rate: 407164051.9500304
+Background Rate: 106.9 (+4.7 -6.1) counts/s
+Peak Rate above Background: 157.2 (+107.8 -1.7) counts/s
+Total Counts: 268 (+86 -76) counts
+T90: 4.55 (+0.85 -1.27) s
+
+Parameters of the GRB (from Veto):
+Quadrants Used: A, B, C
+Time Binning: 1.0 s
+Time of Peak Rate: 407164051.640284
+Background Rate: 1056.2 (+3.9 -4.2) counts/s
+Peak Rate above Background: 464.1 (+62.6 -66.0) counts/s
+Total Counts: 1171 (+233 -250) counts
+T90: 4.29 (+5.45 -1.88) s
+
+GCN Draft:
+GRB221121A: AstroSat CZTI detection.
+M. Dixit (IITB), G. Waratkar (IITB), A. Vibhute (IUCAA), V. Bhalerao (IITB), D. Bhattacharya (Ashoka University/IUCAA), A. R. Rao (IUCAA/TIFR), and S. Vadawale (PRL) report on behalf of the AstroSat CZTI collaboration:
+
+Analysis of AstroSat CZTI data with the CIFT framework (Sharma et al., 2021, JApA, 42, 73) showed the detection of __Name_this_grb__ which was also detected by __ref__ (GCN Circ. __number__).
+
+The source was clearly detected in the 20-200 keV energy range. The light curve peaks at __insert_utc_time__ UTC. The measured peak count rate associated with the burst is 157.2 (+107.8 -1.7) counts/s above the background in the combined data of __check_num__ all quadrants, with a total of 268 (+86 -76) counts. The local mean background count rate was 106.9 (+4.7 -6.1) counts/s. Using cumulative rates, we measure a T90 of 4.55 (+0.85 -1.27) s.
+
+It was also clearly detected in the CsI anticoincidence (Veto) detector in the 100-500 keV energy range. The light curve peaks at __insert_utc_time__ UTC. The measured peak count rate is 464.1 (+62.6 -66.0) counts/s above the background in the combined Veto data of __check_num__ all quadrants, with a total of 1171 (+233 -250) counts. The local mean background count rate was 1056.2 (+3.9 -4.2) counts/s. We measure a T90 of 4.29 (+5.45 -1.88) s from the cumulative Veto light curve.
+
+CZTI GRB detections are reported regularly on the payload site at http://astrosat.iucaa.in/czti/?q=grb. CZTI is built by a TIFR-led consortium of institutes across India, including VSSC, URSC, IUCAA, SAC, and PRL. The Indian Space Research Organisation funded, managed, and facilitated the project.
+Links:
+------
+[1] http://astrosat.iucaa.in/czti/?q=grb 

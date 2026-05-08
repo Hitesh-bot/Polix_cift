@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CZTI Fast Transients | Scan triggered events</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap5.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome/css/fontawesome-free-7.0.1-web/css/all.min.css') }}">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="{{ url_for('static', filename='darkmode.js') }}"></script>
+    <style>
+        /* Fix calendar icon visibility in dark mode */
+        [data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 1;
+        }
+        
+        /* For Firefox */
+        [data-theme="dark"] input[type="date"] {
+            color-scheme: dark;
+        }
+        
+        /* Additional styling for better visibility */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            opacity: 0.7;
+        }
+        
+        input[type="date"]::-webkit-calendar-picker-indicator:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Modern Bootstrap 5 Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-lg">
+        <div class="container-fluid">
+            <!-- Brand -->
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{url_for('home')}}">
+                <span class="brand-icon me-2 fs-4">🚀</span>
+                <span class="brand-text">CIFT 2.0</span>
+            </a>
+            <!-- Mobile Toggle -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <!-- Navigation Content -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Navigation Links -->
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{url_for('home')}}">
+                            <i class="fas fa-home me-1"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{url_for('trighome')}}">
+                            <i class="fas fa-search me-1"></i>Triggered Search
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('orbit_tools') }}">
+                            <i class="fas fa-satellite me-1"></i>Orbit Tools
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="{{ url_for('external_events.external_trigger_scan') }}">
+                            <i class="fas fa-satellite-dish me-1"></i>Ext Trigger Scan
+                        </a>
+                    </li>
+                </ul>
+                <!-- User Actions -->
+                <ul class="navbar-nav">
+                    {% if 'email' in session %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" 
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle me-1 fs-5"></i>
+                                <span>{{ session['first_name'] }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('admin.admin_dashboard') }}">
+                                        <i class="fas fa-cog me-2"></i>Dashboard
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="fas fa-lock me-1"></i>Login
+                            </a>
+                        </li>
+                    {% endif %}
+                    <!-- Dark Mode Toggle -->
+                    <li class="nav-item">
+                        <button id="dark-mode-toggle" class="btn btn-outline-light btn-sm ms-2" 
+                                aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+                            <i id="dark-mode-icon" class="fas fa-moon"></i>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <div class="container theme-showcase role='main'">
+        <div class="card mt-5" style="max-width: 600px; margin: auto;">
+            <div class="card-header">
+                <h2 class="mb-0">Scan Triggered Events</h2>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('external_events.external_trigger_scan') }}" id="ext-trigger-form">
+                    <div class="mb-3">
+                        <label for="custom_range" class="form-label">Select Date Range:</label>
+                        <select name="custom_range" id="custom_range" class="form-select" onchange="toggleCustomDateFields(this.value)">
+                            <option value="custom" selected>Custom Range</option>
+                            <option value="last_day">Last Day</option>
+                            <option value="last_week">Last Week</option>
+                            <option value="last_month">Last Month</option>
+                            <option value="last_3_months">Last 3 Months</option>
+                            <option value="last_6_months">Last 6 Months</option>
+                            <option value="last_year">Last Year</option>
+                        </select>
+                    </div>
+                    <div id="custom-date-fields" class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="startdate" class="form-label">Start Date:</label>
+                            <input type="date" id="startdate" name="startdate" class="form-control" placeholder="Select start date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="enddate" class="form-label">End Date:</label>
+                            <input type="date" id="enddate" name="enddate" class="form-control" placeholder="Select end date" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary d-block mx-auto" id="search-btn">Search</button>
+                </form>
+                    <hr>
+                    <div class="d-grid gap-2 mt-3">
+                        <a href="{{ url_for('external_events.all_external_events') }}" class="btn btn-info d-block mx-auto">
+                            <i class="fas fa-database me-1"></i> View All External Events DB
+                        </a>
+                    </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function toggleCustomDateFields(value) {
+            const customDateFields = document.getElementById('custom-date-fields');
+            if (value === 'custom') {
+                customDateFields.style.display = 'block';
+            } else {
+                customDateFields.style.display = 'none';
+            }
+        }
+
+        // Set default date values when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date();
+            const lastWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+            
+            // Set default end date to today
+            document.getElementById('enddate').value = today.toISOString().split('T')[0];
+            
+            // Set default start date to one week ago
+            document.getElementById('startdate').value = lastWeek.toISOString().split('T')[0];
+            
+            // Add validation to ensure end date is not before start date
+            document.getElementById('startdate').addEventListener('change', validateDates);
+            document.getElementById('enddate').addEventListener('change', validateDates);
+        });
+
+        function validateDates() {
+            const startDate = document.getElementById('startdate').value;
+            const endDate = document.getElementById('enddate').value;
+            
+            if (startDate && endDate && startDate > endDate) {
+                alert('Start date cannot be later than end date');
+                document.getElementById('enddate').value = startDate;
+            }
+        }
+    </script>
+</body>
+
+</html>

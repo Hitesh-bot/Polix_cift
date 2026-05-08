@@ -1,0 +1,127 @@
+<!-- T90 Analysis Results Section -->
+<div id="t90-results">
+    {% if stats and stats.t90 %}
+    <h4>T90 Analysis Results</h4>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead class="thead-light">
+                <tr>
+                    <th>Parameter</th>
+                    <th>Value</th>
+                    <th>Error (+/-)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>T90 (s)</strong></td>
+                    <td>{{ "%.3f"|format(stats.t90) }}</td>
+                    <td>
+                        {% if stats.t90_plus_err and stats.t90_minus_err %}
+                        +{{ "%.3f"|format(stats.t90_plus_err) }} / -{{ "%.3f"|format(stats.t90_minus_err) }}
+                        {% else %}
+                        N/A
+                        {% endif %}
+                    </td>
+                </tr>
+                {% if stats.t50 %}
+                <tr>
+                    <td><strong>T50 (s)</strong></td>
+                    <td>{{ "%.3f"|format(stats.t50) }}</td>
+                    <td>
+                        {% if stats.t50_plus_err and stats.t50_minus_err %}
+                        +{{ "%.3f"|format(stats.t50_plus_err) }} / -{{ "%.3f"|format(stats.t50_minus_err) }}
+                        {% else %}
+                        N/A
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endif %}
+                {% if stats.fluence %}
+                <tr>
+                    <td><strong>Fluence</strong></td>
+                    <td>{{ "%.3e"|format(stats.fluence) }}</td>
+                    <td>
+                        {% if stats.fluence_err %}
+                        ±{{ "%.3e"|format(stats.fluence_err) }}
+                        {% else %}
+                        N/A
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endif %}
+                {% if stats.peak_flux %}
+                <tr>
+                    <td><strong>Peak Flux</strong></td>
+                    <td>{{ "%.3e"|format(stats.peak_flux) }}</td>
+                    <td>
+                        {% if stats.peak_flux_err %}
+                        ±{{ "%.3e"|format(stats.peak_flux_err) }}
+                        {% else %}
+                        N/A
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endif %}
+                {% if stats.background_rate %}
+                <tr>
+                    <td><strong>Background Rate</strong></td>
+                    <td>{{ "%.3f"|format(stats.background_rate) }} counts/s</td>
+                    <td>
+                        {% if stats.background_rate_err %}
+                        ±{{ "%.3f"|format(stats.background_rate_err) }}
+                        {% else %}
+                        N/A
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endif %}
+                {% if stats.total_counts %}
+                <tr>
+                    <td><strong>Total Counts</strong></td>
+                    <td>{{ stats.total_counts }}</td>
+                    <td>N/A</td>
+                </tr>
+                {% endif %}
+                {% if stats.start_time %}
+                <tr>
+                    <td><strong>T90 Start Time</strong></td>
+                    <td>{{ "%.3f"|format(stats.start_time) }} s</td>
+                    <td>N/A</td>
+                </tr>
+                {% endif %}
+                {% if stats.stop_time %}
+                <tr>
+                    <td><strong>T90 Stop Time</strong></td>
+                    <td>{{ "%.3f"|format(stats.stop_time) }} s</td>
+                    <td>N/A</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if out_txt %}
+    <div class="mt-3">
+        <h5>Analysis Output</h5>
+        <pre class="bg-light p-3 rounded">{{ out_txt }}</pre>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="alert alert-warning">
+        <h4>No T90 Results</h4>
+        <p>T90 analysis completed but no valid results were generated. This could be due to:</p>
+        <ul>
+            <li>Insufficient data in the selected interval</li>
+            <li>High background noise</li>
+            <li>Invalid time range selection</li>
+        </ul>
+        {% if out_txt %}
+        <details>
+            <summary>Analysis Output</summary>
+            <pre class="bg-light p-3 rounded mt-2">{{ out_txt }}</pre>
+        </details>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>

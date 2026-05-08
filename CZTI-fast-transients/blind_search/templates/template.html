@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Details</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            grid-template-columns: 300px 1fr;
+            grid-template-areas:
+                "header header"
+                "sidebar main";
+            background-color: #eef2f7;
+            height: 100vh;
+        }
+
+        /* Header Styling */
+        header {
+            grid-area: header;
+            background-color: #1a237e;  /* Dark blue */
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            font-size: 20px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            grid-area: sidebar;
+            background-color: #ffffff;
+            border-right: 2px solid #ddd;
+            padding: 20px;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar h2 {
+            margin-top: 0;
+            color: #1a237e;
+            font-size: 18px;
+            background-color: #e3e7f1;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .sidebar ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .sidebar ul li {
+            margin: 8px 0;
+            font-size: 14px;
+            padding: 8px;
+            background-color: #f9fafc;
+            border-left: 4px solid #1a237e;
+        }
+
+        /* Simple Hyperlinks */
+        .sidebar a {
+            display: block;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #1a237e;
+            text-decoration: underline;
+        }
+
+        /* Main Content */
+        .main {
+            grid-area: main;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            justify-items: center;
+        }
+
+        /* Image Card */
+        .image-card {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            width: 350px; /* Increased width */
+            text-align: center;
+            padding: 10px;
+            border: 2px solid #ddd;
+        }
+
+        .image-card h3 {
+            font-size: 16px;
+            color: #1a237e;
+            margin-bottom: 10px;
+        }
+
+        .image-card img {
+            width: 100%;
+            height: 250px; /* Increased height */
+            object-fit: contain;
+            border-radius: 5px;
+        }
+
+    </style>
+</head>
+<body>
+    <header>
+        Event Analysis Dashboard
+    </header>
+
+    <div class="sidebar">
+        <h2>Event Details</h2>
+        <ul>
+            <li><strong>Trigger Name:</strong> {eventid}</li>
+            <li><strong>Trigger Time:</strong> {triggertime_utc}</li>
+            <li><strong>T90 CZTI:</strong> {czti_t90}</li>
+            <li><strong>T90 Veto:</strong> {veto_t90}</li>
+            <li><strong>CZT Background Rate:</strong> {czti_background_rate}</li>
+            <li><strong>VETO Background Rate:</strong> {veto_background_rate}</li>
+            <li><strong>Fraction of T90 Rejected CZTI:</strong> {t90_rejection_fraction_czti}</li>
+            <li><strong>Fraction of T90 Rejected VETO:</strong> {t90_rejection_fraction_veto}</li>
+            <li><strong>Quadrants Used CZTI:</strong> {quadrants_used_czti}</li>
+            <li><strong>Quadrants Used VETO:</strong> {quadrants_used_veto}</li>
+        </ul>
+
+        <a href="{czti_lc_file}" target="_blank">Click here for the CZTI Lightcurve File</a>
+        <a href="{astro_tle}" target="_blank">Click here for the Latest AstroSat TLE</a>
+    </div>
+
+    <div class="main">
+        <div class="image-card">
+            <h3>CZTI Lightcurve</h3>
+            <img src="{spectrogram_czti}" alt="CZTI Light Curve">
+        </div>
+
+        <div class="image-card">
+            <h3>VETO Lightcurve</h3>
+            <img src="{spectrogram_veto}" alt="VETO Light Curve">
+        </div>
+
+        <div class="image-card">
+            <h3>T90 CZTI Report</h3>
+            <img src="{t90_czti_image}" alt="T90 CZTI Report">
+        </div>
+
+        <div class="image-card">
+            <h3>T90 Veto Report</h3>
+            <img src="{t90_veto_image}" alt="T90 Veto Report">
+        </div>
+
+        <div class="image-card">
+            <h3>CZT Binned Lightcurve</h3>
+            <img src="{czt_binned_lc}" alt="CZT Binned Lightcurve">
+        </div>
+    </div>
+</body>
+</html>

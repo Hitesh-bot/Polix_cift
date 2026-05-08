@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>CIFT | Scanning Page</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="{{ url_for('static', filename='fontawesome/css/fontawesome-free-7.0.1-web/css/all.min.css') }}" rel="stylesheet">
+    <!-- Custom styles -->
+    <link href="{{ url_for('static', filename='theme.css') }}" rel="stylesheet">
+
+    <!-- jQuery -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.4.4/jquery.min.js"></script>
+
+    <!-- Additional Custom Styles -->
+    <style>
+    .sort-indicator {
+        background: none !important;
+        box-shadow: none !important;
+    }
+    .scroll-table-container {
+        height: calc(100vh - 250px);
+        overflow-y: auto;
+    }
+    #table_id thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+    </style>
+
+</head>
+
+<body>
+    <!-- Modern Bootstrap 5 Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container-fluid">
+            <!-- Brand with back button -->
+            <div class="d-flex align-items-center">
+                <a href="{{ url_for('home') }}" class="btn btn-outline-light btn-sm me-3" 
+                   title="Back to Home">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url_for('home') }}">
+                    <span class="brand-icon me-2 fs-4">🚀</span>
+                    <span class="brand-text">CIFT 2.0</span>
+                </a>
+            </div>
+
+            <!-- Mobile Toggle -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Navigation Content -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Navigation Links -->
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#">
+                            <i class="fas fa-search me-1"></i>Superevent's Scanned
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('home') }}">
+                            <i class="fas fa-home me-1"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+
+                        <a class="nav-link" href="{{ url_for('trighome') }}">
+                            <i class="fas fa-search me-1"></i>Triggered Search
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('orbit_tools') }}">
+                            <i class="fas fa-satellite me-1"></i>Orbit Tools
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('external_events.external_trigger_scan') }}">
+                            <i class="fas fa-satellite-dish me-1"></i>Ext Trigger Scan
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- User Actions -->
+                <ul class="navbar-nav">
+                    {% if 'email' in session %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" 
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle me-1 fs-5"></i>
+                                <span>{{ session['first_name'] }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('admin.admin_dashboard') }}">
+                                        <i class="fas fa-cog me-2"></i>Dashboard
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="fas fa-lock me-1"></i>Login
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    <!-- Dark Mode Toggle -->
+                    <li class="nav-item">
+                        <button id="dark-mode-toggle" class="btn btn-outline-light btn-sm ms-2" 
+                                aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+                            <i id="dark-mode-icon" class="fas fa-moon"></i>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="container mt-4" style=" padding-top: 60px;">
+        <h2 class="page-header text-center fw-bold mb-4">
+            GRBs detected by automated pipeline in CZTI data between <br>{{ iso_start }} and {{ iso_end }}
+        </h2>
+    </div>
+
+    <!-- Form for Discarding Events -->
+    <div class="container" style="max-width: 98%;">
+        <form method="POST" id="discard-form">
+            <div class="d-flex justify-content-end mb-3">
+                <button type="button" id="toggle-discard-btn" class="btn btn-danger">Discard Multiple</button>
+                <button type="submit" id="submit-discard-btn" class="btn btn-warning" style="display: none;">Discard Selected</button>
+            </div>
+
+            <!-- Table for Events -->
+            <div class="scroll-table-container">
+                <table class="table table table-hover" id="table_id">
+                    <thead class="table">
+                        <tr style="cursor: pointer;">
+                            <th class="text-center checkbox-column" style="display: none;"></th>
+                            <th class="text-center">Sr No.</th>
+                            <th class="text-center">Superevent</th>
+                            <th class="text-center sortable-header" data-column="triggertime">
+                                Trigger-Time 
+                                <span class="sort-indicator">⇅</span>
+                            </th>
+                            <th class="text-center">T90 CZTI</th>
+                            <th class="text-center">T90 VETO</th>
+                            <th class="text-center">CZTI LC</th>
+                            <th class="text-center">VETO LC</th>
+                            <th class="text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for se in superevents %}
+                        <tr class="text-center">
+                            <td class="text-center checkbox-column" style="display: none;">
+                                <input type="checkbox" value="{{ se.superid }}" name="discarded_superevents" id="id_{{ se.superid }}">
+                            </td>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td class="text-center"><a href="{{ url_for('inspect.inspect', superevent_id=se.superid, evttype=evttype) }}" target="_blank">{{ se.superid }}</a></td>
+                            <td class="text-center">{{ se.triggertime }}</td>
+                            <td class="text-center">{{ se.t90czt }}</td>
+                            <td class="text-center">{{ se.t90veto }}</td>
+                            <td class="text-center">
+                                {% for img in se.snapczt %}
+                                <img src="{{ url_for('serve_file', superevent_id=se.superid, filename=img) }}" style="width: 200px; height: 150px;">
+                                {% endfor %}
+                            </td>
+                            <td class="text-center">
+                                {% for img in se.snapveto %}
+                                <img src="{{ url_for('serve_file', superevent_id=se.superid, filename=img) }}" style="width: 200px; height: 150px;">
+                                {% endfor %}
+                            </td>
+                            <td class="text-center" style="text-align: left; padding-left: 10px;">
+                                <div><strong>Status:</strong> {{ se.status if se.status else 'N/A' }}</div>
+                                <div><strong>From SAA:</strong> {{ se.time_since_saa|round(2) if se.time_since_saa else 'N/A' }} s</div>
+                                <div><strong>To SAA:</strong> {{ se.time_to_saa|round(2) if se.time_to_saa else 'N/A' }} s</div>
+                                <div><strong>Coincidence:</strong> {{ se.coincidences if se.coincidences else 'N/A' }}</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Toggle discard mode
+        const toggleBtn = document.getElementById('toggle-discard-btn');
+        const submitBtn = document.getElementById('submit-discard-btn');
+        const checkboxColumns = document.querySelectorAll('.checkbox-column');
+        let discardMode = false;
+
+        toggleBtn.addEventListener('click', function() {
+            discardMode = !discardMode;
+            
+            // Toggle visibility of checkbox columns
+            checkboxColumns.forEach(col => {
+                col.style.display = discardMode ? 'table-cell' : 'none';
+            });
+            
+            // Toggle buttons
+            toggleBtn.style.display = discardMode ? 'none' : 'inline-block';
+            submitBtn.style.display = discardMode ? 'inline-block' : 'none';
+            
+            // Re-sort the table to adjust for column index changes
+            sortTable(currentSort.column, currentSort.order);
+        });
+
+        // Form submission validation
+        document.getElementById('discard-form').onsubmit = function(e) {
+            const checkboxes = document.querySelectorAll('input[name="discarded_superevents"]:checked');
+            if (checkboxes.length === 0) {
+                e.preventDefault();
+                alert('Please select at least one superevent to discard.');
+                return false;
+            }
+            return true;
+        };
+
+        // Sorting functionality
+        const table = document.getElementById('table_id');
+        const tbody = table.querySelector('tbody');
+        const sortableHeaders = document.querySelectorAll('.sortable-header');
+        
+        let currentSort = { column: 'triggertime', order: 'desc' };
+        
+        function sortTable(column, order) {
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            // Find the column index by looking at the headers
+            const headers = Array.from(table.querySelectorAll('thead th'));
+            let columnIndex = -1;
+            
+            if (column === 'triggertime') {
+                // Find the Trigger-Time column header
+                columnIndex = headers.findIndex(header => 
+                    header.textContent.includes('Trigger-Time')
+                );
+            }
+            
+            if (columnIndex === -1) {
+                console.error('Column not found:', column);
+                return;
+            }
+            
+            rows.sort((a, b) => {
+                let aValue, bValue;
+                
+                if (column === 'triggertime') {
+                    const aCellText = a.cells[columnIndex].textContent.trim();
+                    const bCellText = b.cells[columnIndex].textContent.trim();
+                    aValue = new Date(aCellText);
+                    bValue = new Date(bCellText);
+                }
+                
+                if (order === 'asc') {
+                    return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+                } else {
+                    return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+                }
+            });
+            
+            // Clear tbody and append sorted rows
+            tbody.innerHTML = '';
+            rows.forEach((row, index) => {
+                // Update serial number by finding the "Sr No." column
+                const srNoIndex = headers.findIndex(header => 
+                    header.textContent.includes('Sr No.')
+                );
+                if (srNoIndex !== -1) {
+                    const serialCell = row.cells[srNoIndex];
+                    if (serialCell && !serialCell.classList.contains('checkbox-column')) {
+                        serialCell.textContent = index + 1;
+                    }
+                }
+                tbody.appendChild(row);
+            });
+            
+            // Update sort indicators
+            updateSortIndicators(column, order);
+        }
+        
+        function updateSortIndicators(column, order) {
+            sortableHeaders.forEach(header => {
+                header.classList.remove('sort-asc', 'sort-desc');
+                const indicator = header.querySelector('.sort-indicator');
+                if (indicator) {
+                    indicator.textContent = '⇅';
+                }
+            });
+            
+            const activeHeader = document.querySelector(`[data-column="${column}"]`);
+            if (activeHeader) {
+                activeHeader.classList.add(order === 'asc' ? 'sort-asc' : 'sort-desc');
+                const indicator = activeHeader.querySelector('.sort-indicator');
+                if (indicator) {
+                    indicator.textContent = order === 'asc' ? '↑' : '↓';
+                }
+            }
+        }
+        
+        // Event listener for header clicks
+        sortableHeaders.forEach(header => {
+            header.addEventListener('click', function(e) {
+                e.stopPropagation(); // Prevent event bubbling
+                const column = this.dataset.column;
+                let order = currentSort.order;
+                
+                // If clicking the same column, toggle order
+                if (currentSort.column === column) {
+                    order = order === 'asc' ? 'desc' : 'asc';
+                }
+                
+                currentSort = { column, order };
+                sortTable(column, order);
+            });
+        });
+        
+        // Make entire table rows clickable
+        tbody.addEventListener('click', function(e) {
+            const row = e.target.closest('tr');
+            if (row && row.parentElement === tbody) {
+                // Don't navigate if clicking on a link or button directly
+                if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON' || 
+                    e.target.closest('a') || e.target.closest('button')) {
+                    return;
+                }
+                
+                // Check if we're in discard mode
+                const checkboxVisible = document.querySelector('.checkbox-column').style.display !== 'none';
+                
+                if (checkboxVisible) {
+                    // In discard mode - toggle the checkbox for this row
+                    const checkbox = row.querySelector('input[type="checkbox"]');
+                    if (checkbox) {
+                        // If clicking directly on checkbox, let it handle itself naturally
+                        if (e.target === checkbox) {
+                            return;
+                        }
+                        // Otherwise toggle it
+                        checkbox.checked = !checkbox.checked;
+                    }
+                } else {
+                    // Not in discard mode - open inspect page
+                    const link = row.querySelector('td:nth-child(3) a');
+                    if (link) {
+                        window.open(link.href, '_blank');
+                    }
+                }
+            }
+        });
+        
+        // Initial sort by trigger time (newest first)
+        sortTable('triggertime', 'desc');
+    });
+    </script>
+
+    <!-- Bootstrap 5 JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Dark Mode Script -->
+    <script src="{{ url_for('static', filename='darkmode.js') }}"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title> CIFT | Scanning Page</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static' , filename='bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Custom styles for this template -->
+    <link href="{{ url_for('static' , filename= 'theme.css') }}" rel="stylesheet">
+    <script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/1.4.4/jquery.js"></script>
+    <script type="text/javascript">
+
+    </script>
+  </head>
+
+  <body>
+
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="{{url_for('home')}}"> CIFT </a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav">
+            <li><a href="{{url_for('home')}}">Home</a></li>
+            <li><a href="{{url_for('home')}}">GRB Search</a></li>
+            <li><a href="{{url_for('add_tag')}}">Add Tag</a></li>
+            <li><a href="{{url_for('process_data')}}">Process Data</a></li>
+            <li><a href="{{url_for('get_diagnostics')}}">Diagnostics</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+        Trigger Time: {{data['ttime']}}
+        Obs-ID: {{data['obsid']}}
+    <style>
+      table {
+        border-collapse: collapse;
+      }
+      table, td ,th {
+        padding:10px;
+        border:1px solid black;
+        overflow: hidden;
+        word-wrap: break-word;
+      }
+      a {
+        word-wrap:break-word;
+      }
+    </style>
+    
+    <hr>
+    <h2> Diagnostics: </h2>
+    <b>  Band 0 </b> :20-50 keV for CZTI, complete range for Veto, <b> Band 1 </b> : 50-100 keV for CZTI, <b> Band 2</b> : >100 keV for CZTI
+    <h3> CUTOFFS for CUMSUM and NSIGMA:</h3>
+    <table>
+        <tr>
+            <th>OBS-ID Text</th><th>Obs-Id</th><th>CZTI/VETO</th> <th>BINNING</th> <th>METHOD</th> 
+            <th>CUT B0Q0</th> <th>CUT B0Q1</th> <th>CUT B0Q2</th> <th>CUT B0Q3</th>
+            <th>CUT B1Q0</th> <th>CUT B1Q1</th> <th>CUT B1Q2</th> <th>CUT B1Q3</th>
+            <th>CUT B2Q0</th> <th>CUT B2Q1</th> <th>CUT B2Q2</th> <th>CUT B2Q3</th>
+        </tr>
+        {% for cutoff_event in data['cutoff_eventlist'] %}
+        <tr>
+            {% for cutoff_evt in cutoff_event %}
+            <td>{{cutoff_evt}}</td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+        
+    </table>
+
+<p><h1>Individual Cut-Offs and Ranks:</h1></p>
+
+    <table>
+      <tr>  
+        <th>Event-ID</th> <th> Trigger Time </th> <th> Obs-ID</th> <th> Orbit </th><th> Binning</th> <th> Rank B0 Q0</th> <th> Rank B0 Q1 </th> <th>Rank B0 Q2 </th> <th> Rank B0 Q3  </th> <th> Rank B1 Q0</th> <th> Rank B1 Q1 </th> <th>Rank B1 Q2 </th> <th> Rank B1 Q3 </th> <th> Rank B2 Q0</th> <th> Rank B2 Q1 </th> <th>Rank B2 Q2 </th> <th> Rank B2 Q3 </th>
+
+      </tr>
+      {% for event in data['eventlist'] %}
+      <tr>
+        {% for evt in event %}
+        <td> {{evt}} </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </table>s
+  </body>
+</html>

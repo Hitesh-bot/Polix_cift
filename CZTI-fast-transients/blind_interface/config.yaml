@@ -1,0 +1,17 @@
+window:
+        pre_tstart: 398595082
+        pre_tend: 398595180
+        grb_tstart: 398595182
+        grb_tend: 398595230
+        post_tstart: 398595232
+        post_tend: 398595277
+outname:
+        dph: test1.pdf
+        lc: test2.pdf
+dph:
+        emin: 20
+        emax: 200
+lc:
+        tbin: 1
+        interval: 100
+        quad: 1

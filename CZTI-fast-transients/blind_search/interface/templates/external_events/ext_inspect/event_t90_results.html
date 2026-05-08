@@ -1,0 +1,66 @@
+<!-- T90 Analysis Results Section -->
+<h3>T90 Analysis Results</h3>
+<div class="container">
+    <div class="container">
+        <table class="table table-bordered table-hover">
+            <thead class="thead-light">
+                <tr class="text-center">
+                    <th class="text-center">Detector</th>
+                    <th class="text-center">Quad Used</th>
+                    <th class="text-center">T90 (s)</th>
+                    <th class="text-center">Rejected Ratio</th>
+                    <th class="text-center">Time Binning (s)</th>
+                    <th class="text-center">Time of Peak</th>
+                    <th class="text-center">BG Rate</th>
+                    <th class="text-center">Peak Rate</th>
+                    <th class="text-center">Total Counts</th>
+                    <th class="text-center">View PDF</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if t90_results %}
+                    {% for result in t90_results %}
+                        <tr class="text-center">
+                            <td class="text-center">{{ result.detector }}</td>
+                            <td class="text-center">{{ result.quad_used|default('N/A') }}</td>
+                            <td class="text-center">
+                                {{ result.t90.value|default('N/A') if result.t90 is defined and result.t90.value is defined else (result.t90|default('N/A')) }}
+                                {% if result.t90 is defined and result.t90.error_plus is defined and result.t90.error_minus is defined %}
+                                    (+{{ result.t90.error_plus }}, -{{ result.t90.error_minus }})
+                                {% endif %}
+                            </td>
+                            <td class="text-center">{{ result.rejected_ratio|default('N/A') }}%</td>
+                            <td class="text-center">{{ result.bin_size }}</td>
+                            <td class="text-center">{{ result.peak_time.value|default('N/A') if result.peak_time is defined and result.peak_time.value is defined else (result.peak_time|default('N/A')) }}</td>
+                            <td class="text-center">
+                                {{ result.bg_rate|default('N/A') }}
+                                {% if result.bg_rate %}
+                                    counts/s
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {{ result.peak_rate|default('N/A') }}
+                                {% if result.peak_rate %}
+                                    counts/s
+                                {% endif %}
+                            </td>
+                            <td class="text-center">{{ result.total_counts|default('N/A') }}</td>
+                            <td class="text-center">
+                                {% if result.pdf_exists %}
+                                    <a href="{{ url_for('external_events.serve_external_t90_pdf', eventid=trigger_id, subdir=result.subdir, filename=result.pdf_filename) }}"
+                                        target="_blank" class="btn btn-sm btn-primary">View PDF</a>
+                                {% else %}
+                                    <span class="text-muted">Not available</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr class="text-center">
+                        <td colspan="10" class="text-muted">No T90 results found</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>

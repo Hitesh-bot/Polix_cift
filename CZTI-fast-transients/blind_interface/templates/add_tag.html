@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Triggered Search | Scanning Page</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static' , filename='bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Custom styles for this template -->
+    <link href="{{ url_for('static' , filename= 'theme.css') }}" rel="stylesheet">
+    <script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/1.4.4/jquery.js"></script>
+    <script type="text/javascript">
+
+    </script>
+  </head>
+
+  <body>
+
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="{{url_for('home')}}"> CIFT </a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav">
+            <li class="active"><a href="{{url_for('home')}}">Home</a></li>
+            <li><a href="{{url_for('home')}}">GRB Blind Search</a></li>
+            <li><a href="{{url_for('trighome')}}">Triggered Search</a></li>
+            <li><a href="{{url_for('scan')}}">Triggered Search Scanning Page</a></li>
+            <li><a href="{{url_for('bulk')}}">Bulk Triggered Search</a>/li>
+            <li><a href="{{url_for('add_tag')}}">Add Tag</a></li>
+            <li><a href="{{url_for('process_data')}}">Process Data</a></li>
+            <li><a href="{{url_for('get_diagnostics')}}">Diagnostics</a></li>
+            
+          </ul>
+        </div>
+      </div>
+    </nav>
+    <form method="POST">
+    <label for="tagname">ADD THE TAG NAME YOU WANT TO ADD</label>
+    <input type="text" id="tagname" name="tagname"><br><br>
+    <input type="submit" value="ADD TAG" >
+    <table class="table table-striped" id=table_id>
+      <thead class="thead-dark">
+      <th>
+        
+        <tr>
+          <th>Tag number</th>
+          <th>Tag Name</th>
+          
+        </tr>
+      </th>
+      </thead>
+      <tbody>
+        
+        {% for stat in statlist %}
+        <tr>
+          <td>{{stat[0]}}</td>
+          <td>{{stat[1]}}</td>
+        </tr>
+        {% endfor %}
+        
+      </tbody>
+    </table>
+   </form>
+  </body>
+</html>

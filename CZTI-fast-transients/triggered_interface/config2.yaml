@@ -1,0 +1,24 @@
+bulk_outname: SGR_Test_2
+ra: 19h35m
+dec: 21d54m
+nature:
+  GRB
+# Nature:
+# GRB or FRB or EMGW
+trigger_outnames:
+  - SGR18
+  - SGR19
+trigger_times:
+  - 2022-01-09T07:39:10.69
+  - 2022-01-14T19:42:08.05
+byf_names:
+
+rfreqs:
+
+fwhms:
+
+rfluxs:
+
+flimits:
+  no
+#yes or no

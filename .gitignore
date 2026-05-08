@@ -1,0 +1,12 @@
+
+Massmodel_v5
+*__pycache__*
+*.swp
+*.db
+*.csv
+*.txt
+*.fits
+*data*
+*.att
+*.mkf
+*.png

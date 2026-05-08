@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>CIFT | External Trigger Scanning Page</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="{{ url_for('static', filename='fontawesome/css/fontawesome-free-7.0.1-web/css/all.min.css') }}"
+        rel="stylesheet">
+    <!-- Custom styles -->
+    <link href="{{ url_for('static', filename='theme.css') }}" rel="stylesheet">
+
+    <!-- Additional Custom Styles -->
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+
+        .file-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .file-item {
+            width: 300px;
+            text-align: center;
+        }
+
+        img {
+            width: 100%;
+            height: auto;
+            border-radius: 5px;
+        }
+
+        .stats {
+            width: 200px;
+        }
+
+        .form-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .sortable-header {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .sortable-header:hover {
+            background-color: var(--bg-color);
+        }
+
+        .sort-indicator {
+            font-size: 0.8em;
+            color: var(--text-color);
+            margin-left: 5px;
+            background: none !important;
+            box-shadow: none !important;
+        }
+
+        .sort-asc .sort-indicator {
+            color: #007bff;
+        }
+
+        .sort-desc .sort-indicator {
+            color: #007bff;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Modern Bootstrap 5 Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-lg">
+        <div class="container-fluid">
+            <!-- Brand -->
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{url_for('home')}}">
+                <span class="brand-icon me-2 fs-4">🚀</span>
+                <span class="brand-text">CIFT 2.0</span>
+            </a>
+            <!-- Mobile Toggle -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <!-- Navigation Content -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Navigation Links -->
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{url_for('home')}}">
+                            <i class="fas fa-home me-1"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{url_for('trighome')}}">
+                            <i class="fas fa-search me-1"></i>Triggered Search
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('orbit_tools') }}">
+                            <i class="fas fa-satellite me-1"></i>Orbit Tools
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="{{ url_for('external_events.external_trigger_scan') }}">
+                            <i class="fas fa-satellite-dish me-1"></i>Ext Trigger Scan
+                        </a>
+                    </li>
+                </ul>
+                <!-- User Actions -->
+                <ul class="navbar-nav">
+                    {% if 'email' in session %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1 fs-5"></i>
+                            <span>{{ session['first_name'] }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('admin.admin_dashboard') }}">
+                                    <i class="fas fa-cog me-2"></i>Dashboard
+                                </a>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.login') }}">
+                            <i class="fas fa-lock me-1"></i>Login
+                        </a>
+                    </li>
+                    {% endif %}
+                    <!-- Dark Mode Toggle -->
+                    <li class="nav-item">
+                        <button id="dark-mode-toggle" class="btn btn-outline-light btn-sm ms-2"
+                            aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+                            <i id="dark-mode-icon" class="fas fa-moon"></i>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <h2 class="page-header text-center" style="margin: 50px">
+        External Triggered Event candidates through the KAFKA table
+    </h2>
+
+    {% if triggered_events %}
+
+    <!-- Table for Events -->
+    <div class="scroll-table-container"style="padding: 0 20px;">
+        <table class="table table table-hover" id="table_id">
+            <thead class="table">
+                <tr  style="cursor: pointer;">
+                    <th class="text-center">Sr No.</th>
+                    <th class="text-center">Event ID</th>
+                    <th class="text-center sortable-header" data-column="triggertime">
+                        Trigger-Time
+                        <span class="sort-indicator">⇅</span>
+                    </th>
+                    <th class="text-center">Mission</th>
+                    <th class="text-center">Nature</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-center">Blindsearch Coincidences</th>
+                    <th class="text-center">CZTI LC</th>
+                    <th class="text-center">VETO LC</th>
+                    <th class="text-center">All Angles</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in triggered_events %}
+                <tr class="text-center">
+                    <td class="text-center">{{ loop.index }}</td>
+                    <td class="text-center">
+                        <a href="{{ url_for('external_events.inspect_external_event', ET_name=event.ET_name) }}"
+                            target="_blank">{{ event.eventid }}</a>
+                    </td>
+                    <td class="text-center">{{ event.triggertime_isot }}</td>
+                    <td class="text-center">
+                        {% if event.mission_links %}
+                        {% for mission in event.mission_links %}
+                        {% if mission.link %}
+                        <a href="{{ mission.link }}" target="_blank">{{ mission.name }}</a>
+                        {% else %}
+                        {{ mission.name }}
+                        {% endif %}
+                        {% if not loop.last %}<br>{% endif %}
+                        {% endfor %}
+                        {% else %}
+                        {{ event.missionname }}
+                        {% endif %}
+                    </td>
+                    <td class="text-center">{{ event.nature }}</td>
+                    <td class="text-center">{{ event.status }}</td>
+                    <td class="text-center">
+                        {% if event.blindsearch_coincidences and event.blindsearch_coincidences != 'N/A' and
+                        event.blindsearch_coincidences != '' %}
+                        <a href="{{ url_for('inspect.inspect', superevent_id=event.blindsearch_coincidences) }}"
+                            target="_blank">{{ event.blindsearch_coincidences }}</a>
+                        {% else %}
+                        {{ event.blindsearch_coincidences }}
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if event.czt_pngs %}
+                        {% for tbin, fname in event.czt_pngs %}
+                        <img src="{{ url_for('external_events.serve_external_trigger_png', eventid=event.ET_name, timebin=tbin, filename=fname) }}"
+                            style="width: 200px; height: 150px;">
+                        {% endfor %}
+                        {% else %}
+                        <span class="text-muted">No CZTI PNGs</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if event.veto_pngs %}
+                        {% for tbin, fname in event.veto_pngs %}
+                        <img src="{{ url_for('external_events.serve_external_trigger_png', eventid=event.ET_name, timebin=tbin, filename=fname) }}"
+                            style="width: 200px; height: 150px;">
+                        {% endfor %}
+                        {% else %}
+                        <span class="text-muted">No Veto PNGs</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if event.angles_file and event.angles_file != [] %}
+                        <a href="{{ url_for('external_events.serve_external_trigger_angles', filename=event.angles_file, eventid=event.ET_name) }}"
+                            target="_blank">
+                            <button class="btn btn-sm btn-primary">View Angles</button>
+                        </a>
+                        {% else %}
+                        <span class="text-muted ">No Angles File</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="container-fluid" style="padding: 0 20px;">
+        <p class="text-center">No triggered events found for the selected date range.</p>
+    </div>
+    {% endif %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const table = document.getElementById('table_id');
+            const tbody = table.querySelector('tbody');
+            const sortableHeaders = document.querySelectorAll('.sortable-header');
+
+            let currentSort = { column: 'triggertime', order: 'desc' };
+
+            function sortTable(column, order) {
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+
+                rows.sort((a, b) => {
+                    let aValue, bValue;
+
+                    if (column === 'triggertime') {
+                        // Get trigger time from the 3rd column (index 2)
+                        aValue = new Date(a.cells[2].textContent.trim());
+                        bValue = new Date(b.cells[2].textContent.trim());
+                    }
+
+                    if (order === 'asc') {
+                        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+                    } else {
+                        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+                    }
+                });
+
+                // Clear tbody and append sorted rows
+                tbody.innerHTML = '';
+                rows.forEach((row, index) => {
+                    // Update serial number in first column
+                    row.cells[0].textContent = index + 1;
+                    tbody.appendChild(row);
+                });
+
+                // Update sort indicators
+                updateSortIndicators(column, order);
+            }
+
+            function updateSortIndicators(column, order) {
+                sortableHeaders.forEach(header => {
+                    header.classList.remove('sort-asc', 'sort-desc');
+                    const indicator = header.querySelector('.sort-indicator');
+                    indicator.textContent = '⇅';
+                });
+
+                const activeHeader = document.querySelector(`[data-column="${column}"]`);
+                if (activeHeader) {
+                    activeHeader.classList.add(order === 'asc' ? 'sort-asc' : 'sort-desc');
+                    const indicator = activeHeader.querySelector('.sort-indicator');
+                    indicator.textContent = order === 'asc' ? '↑' : '↓';
+                }
+            }
+
+            // Event listener for header clicks
+            sortableHeaders.forEach(header => {
+                header.addEventListener('click', function () {
+                    const column = this.dataset.column;
+                    let order = currentSort.order;
+
+                    // If clicking the same column, toggle order
+                    if (currentSort.column === column) {
+                        order = order === 'asc' ? 'desc' : 'asc';
+                    }
+
+                    currentSort = { column, order };
+                    sortTable(column, order);
+                });
+            });
+
+            // Make entire table rows clickable
+            tbody.addEventListener('click', function(e) {
+                const row = e.target.closest('tr');
+                if (row && row.parentElement === tbody) {
+                    // Don't navigate if clicking on a link or button
+                    if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON' || e.target.closest('a') || e.target.closest('button')) {
+                        return;
+                    }
+                    
+                    // Get the event link from the second column
+                    const link = row.querySelector('td:nth-child(2) a');
+                    if (link) {
+                        window.open(link.href, '_blank');
+                    }
+                }
+            });
+
+            // Initial sort by trigger time (newest first)
+            sortTable('triggertime', 'desc');
+        });
+    </script>
+
+</body>
+
+</html>

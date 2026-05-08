@@ -1,0 +1,8 @@
+*.db
+motherload
+black_sheep
+queued_triggers
+*.log
+*.txt
+*.bak
+*.pyc

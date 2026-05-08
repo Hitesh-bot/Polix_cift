@@ -1,0 +1,145 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title> CIFT | Scanning Page</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static' , filename='bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Custom styles for this template -->
+    <link href="{{ url_for('static' , filename= 'theme.css') }}" rel="stylesheet">
+    <script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/1.4.4/jquery.js"></script>
+    <script type="text/javascript"></script>
+    <link href="static/srno.css" rel="stylesheet"></link>
+    
+<style>
+  .stats { width: 200px; }</style>
+  </head>
+  <body>
+
+    
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="{{url_for('home')}}"> CIFT </a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav">
+            <li class="active"><a href="{{url_for('home')}}">Home</a></li>
+            <li><a href="{{url_for('home')}}">GRB Blind Search</a></li>
+            <li><a href="{{url_for('trighome')}}">Triggered Search</a></li>
+            <li><a href="{{url_for('scan')}}">Triggered Search Scanning Page</a></li>
+            <li><a href="{{url_for('bulk')}}">Bulk Triggered Search</a>/li>
+            <li><a href="{{url_for('add_tag')}}">Add Tag</a></li>
+            <li><a href="{{url_for('process_data')}}">Process Data</a></li>
+            <li><a href="{{url_for('get_diagnostics')}}">Diagnostics</a></li>
+            
+          </ul>
+        </div>
+      </div>
+    </nav>
+    <h2 style="padding:10px"> GRBs detected by automated pipeline in CZTI data between {{sdate}} and {{edate}} </h2>
+    <form method="POST"><div align="right"><input type="submit" value="Discard Multiple" ></div>
+
+      <table class="table table-striped" id=table_id style="padding:20px">
+     
+      <thead >
+      <th >
+        
+        <tr >
+          <th>Sr no.</th>
+          <th>Superevent</th>
+          <!-- <th>Status</th> -->
+          <th >Trigger-Time</th>
+          <th>Number of sub-events</th>
+          <th>T90 CZTI</th>
+          <th>T90 VETO</th>
+          <th>CZTI LC</th>
+          <th>VETO LC</th>
+          
+          <th class="stats" >Stats</th>
+          <th>Discard Multiple</th>
+
+        </tr>
+      </th>
+      </thead>
+      <tbody>
+         {% for se in superevents %}
+        <!-- <p id="hidden-p">{{se}}</p>
+<script>
+    var hiddenP = document.getElementById("hidden-p").innerHTML;
+    console.log(se);
+</script>  -->
+        <tr >
+          <td></td>
+          <td><a href="{{url_for('inspect',superevent_id = se['superid'])}}">{{se['superid']}}</a></td>
+          <!-- <td>{{se['evttype']}}</td> -->
+          <td >{{se['triggertime']}} </td>
+          <td> {{se['numevents']}} </td>
+          <td> {{se['t90czt']}} </td>
+          <td > {{se['t90veto']}} </td>
+          {% set x = se['superid'] %}
+          {% set x1 = se['superid'].split('S') %}
+          <td> <img src="http://10.112.106.40:5000/static/pdffiles/{{x}}/snap_czti_{{x1[1]}}_10.0_.png" style="width:200px;height:150px;" > </td>
+          <td> <img src="http://10.112.106.40:5000/static/pdffiles/{{x}}/snap_veto_{{x1[1]}}_10.0_.png" style="width:200px;height:150px;" > </td> 
+          <!-- {% set img = se['snapdph'] %}
+           {% set path = "http://10.112.106.40:8000/static/snaps{{img}}" %} 
+          <td><img src="http://10.112.106.40:8001/static/snaps{{img}}" style="width:200px;height:150px;" > </td>  -->
+          {% if se['stattxt'] != [] %}
+            {% set trigtimes = se['stattxt'][0].split(' ')[1] %}
+            {% set distfromsaa = se['stattxt'][1].split(' ')[1] %}
+            {% set disttosaa = se['stattxt'][1].split(' ')[4] %}
+            {% set bestbin = se['stattxt'][2].split(' ')[1] %}
+            {% set cztbins = se['stattxt'][3].split(' ')[1] %}
+            {% set vetobins = se['stattxt'][3].split(' ')[4] %}
+            {% set cztquads = se['stattxt'][4].split(' ')[1] %}
+            {% set vetoquads = se['stattxt'][4].split(' ')[4] %}         
+            {% set cztsig = se['stattxt'][5].split(' ')[1] %}
+            {% set vetosig = se['stattxt'][5].split(' ')[4] %}
+            {% set notices = se['notices'] %}
+          {% endif %}
+
+          
+          
+          
+          
+          <!-- <td  style="width:200px; word-wrap:break-word"> -->
+          <td class="stats">
+          <span style="font-size: small"> <span style="font-weight: bold;"> From SAA : </span> {{distfromsaa}} </span><br>
+          <span style="font-size: small"> <span style="font-weight: bold;"> To SAA : </span> {{disttosaa}} </span><br>
+          <span style="font-size: small"> <span style="font-weight: bold;"> Best Binning : </span> {{bestbin}} </span><br>
+
+          <span {% if cztbins=='None' %} style="color:red" {% endif %}><span style="font-size: small"> <span style="font-weight: bold;"> CZTI binnings : </span>  {{cztbins}} </span></span><br>
+
+          <span style="font-size: small"> <span style="font-weight: bold;"> Veto Binnings : </span> {{vetobins}} </span><br>
+          <span style="font-size: small"> <span style="font-weight: bold;"> CZTI Quads : </span> {{cztquads}} </span><br>
+          <span style="font-size: small"> <span style="font-weight: bold;"> Veto Quads : </span> {{vetoquads}} </span><br>
+          <span style="font-size: small"> <span style="font-weight: bold;"> CZTI Significance : </span> {{cztsig}} </span><br>
+          <span style="font-size: small"> <span style="font-weight: bold;"> Veto Significance : </span> {{vetosig}} </span><br>
+          <span style="font-size: small"> <span style="font-weight: bold;"> Notices near this : </span> {% for notice in notices %}{{notice[0]}} {% endfor %} </span>
+          
+          </td>
+          <td>
+            <input type="checkbox" value="{{se['superid']}}" name="Discard" id="id_{{se['superid']}}" ></input>
+            <label for="id_{{se['superid']}}">{{se['superid']}}</label>
+          </td>
+
+        </tr>
+        {% endfor %}
+        
+      </tbody>
+    </table>
+
+
+
+    
+   </form>
+   
+  </body>
+</html>

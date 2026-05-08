@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>CIFT | Home</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static',filename='bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Custom styles for this template -->
+    <link href="{{ url_for('static',filename='theme.css') }}" rel="stylesheet">
+  
+
+  </head> 
+  <body>
+
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="{{url_for('home')}}">CIFT</a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav">
+            <li class="active"><a href="{{url_for('home')}}">Home</a></li>
+            <li><a href="{{url_for('scan')}}">Triggered Search Scanning Page</a></li>
+            <li><a href="{{url_for('bulk')}}">Bulk Triggered Search</a>/li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container theme-showcase col-sm-8 col-sm-offset-1 role= 'main'" >
+
+      <div class="row">
+        <div>
+          <div class="panel panel-primary">
+
+            <div class="panel-heading">
+            <h3 class="panel-title">Triggered Search </h3>
+            </div>
+            <div class="panel-body">
+              <form method="POST" action="{{url_for('home')}}">
+                <div>
+                  <label for="outname">Outname</label>
+                  <input type="text" class="form-control" name="outname" placeholder="S190825">
+                </div>
+              <div>
+                <label for="ra">Right Ascension</label>
+                <input type="text" name="ra" class="form-control" placeholder="322.07 or 10:22:30 or 19h35m">
+              </div>
+              <div>
+                <label for="dec">Declination</label>
+                <input type="text" class="form-control" name="dec" placeholder="322.07 or -07:25:30 or 21d54m">
+              </div>
+              <div class="form-group">
+                  <label for="tdate">Trigger date</label>
+                  <input type="date" class="form-control" name="tdate" placeholder="Enter the trigger time for the triggered search">
+                </div>
+                <div class="form-group">
+                  <label for="ttime">Time</label>
+                  <input type="text" class="form-control" name="ttime" placeholder="Trigger time in hh:mm:ss">
+                  <label for="timeformat">Format</label>
+                  <select name="timeformat">
+                  <option value="iso" class="form-control">Isot</option>
+                  <option value="AstroSat" class="form-control">AstroSat</option>
+                </select>
+                </div>
+                <div class="form-group">
+                  <label for="nature">Nature</label>
+                  <select name="nature">
+                    <option value="GRB">GRB</option>
+                    <option value="FRB">FRB</option>
+                    <option value="EMGW">EMGW</option>
+                  </select>
+                </div>
+                <label>OPTIONAL ARGUMENTS:</label>
+                <div>
+                  <label for="bayestar_file">LIGO Bayestar FITS File Path</label>
+                  <input type="text" name="bayestar_file" class="form-control" placeholder="/home/czti/... (Full path)">
+                </div>
+                <div>
+                  <label for="rfreq">Radio Pulse Frequency </label>
+                  <input type="text" name="rfreq" class="form-control" placeholder="Enter the Radio Pulse frequency in MHz">
+                </div>
+                <div>
+                  <label for="fwhm">FWHM</label>
+                  <input type="text" name="fwhm" class="form-control" placeholder="FWHM in msec of FRB">
+                </div>
+                <div>
+                  <label for="rflux">Radio FLux in Jy</label>
+                  <input type="text" name="rflux" class="form-control" placeholder="Radio Flux in Jy">
+                </div>
+              <p><button type="submit" name="action" value="Submit" class=''>Search</button></p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

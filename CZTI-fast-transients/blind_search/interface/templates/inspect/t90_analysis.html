@@ -1,0 +1,634 @@
+<!-- T90 Analysis Manual Trigger UI -->
+<div class="card mb-4">
+    <div class="card-header bg-gradient">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-image me-2"></i>T90 Analysis
+        </h5>
+    </div>
+    <div class="card-body d-flex justify-content-center">
+        <button id="t90-showFormBtn" class="btn btn-primary mb-3" type="button">
+            <i class="fas fa-play me-1"></i>Run T90 Manually
+        </button>
+        
+        <form id="t90-manualForm" style="display:none;" method="post">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="t90-detectorSelect" class="form-label">
+                        <i class="fas fa-satellite me-1"></i>Detector
+                    </label>
+                    <select class="form-select" id="t90-detectorSelect" name="detector">
+                        <option value="CZT">CZT</option>
+                        <option value="Veto">Veto</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-6">
+                    <label for="t90-intervalInput" class="form-label">
+                        <i class="fas fa-clock me-1"></i>Interval
+                    </label>
+                    <input type="text" class="form-control" id="t90-intervalInput" 
+                           name="interval" placeholder="e.g. 10-50">
+                </div>
+                
+                <div class="col-md-6">
+                    <label for="t90-nRunsInput" class="form-label">
+                        <i class="fas fa-redo me-1"></i>Number of Runs
+                    </label>
+                    <input type="number" class="form-control" id="t90-nRunsInput" 
+                           name="n_runs" min="1" value="5000" required>
+                </div>
+                
+                <div class="col-md-6">
+                    <label class="form-label">
+                        <i class="fas fa-ban me-1"></i>Exclude Quadrants
+                    </label>
+                    <div class="d-flex gap-3" id="t90-excludeQuadsCheckboxes">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="t90-quad0" 
+                                   name="exclude_quads" value="0">
+                            <label class="form-check-label" for="t90-quad0">Q0</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="t90-quad1" 
+                                   name="exclude_quads" value="1">
+                            <label class="form-check-label" for="t90-quad1">Q1</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="t90-quad2" 
+                                   name="exclude_quads" value="2">
+                            <label class="form-check-label" for="t90-quad2">Q2</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="t90-quad3" 
+                                   name="exclude_quads" value="3">
+                            <label class="form-check-label" for="t90-quad3">Q3</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <label for="t90-binSizeSelect" class="form-label">
+                        <i class="fas fa-th me-1"></i>Bin Size
+                    </label>
+                    <select class="form-select" id="t90-binSizeSelect" name="bin_size">
+                        <option value="">Select bin size...</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-6" id="customBinSizeGroupT90" style="display:none;">
+                    <label for="customBinSizeInputT90" class="form-label">Custom Bin Size</label>
+                    <input type="text" class="form-control" id="customBinSizeInputT90" 
+                           name="custom_bin_size" placeholder="e.g. 0.064">
+                </div>
+                
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="t90-advanceOptionsCheckbox">
+                        <label class="form-check-label" for="t90-advanceOptionsCheckbox">
+                            <i class="fas fa-cogs me-1"></i>Advanced Options
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="t90-advanceOptionsFields" class="mt-3" style="display:none;">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="t90-preInput" class="form-label">Pre</label>
+                        <input type="text" class="form-control" id="t90-preInput" 
+                               name="pre" placeholder="None">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="t90-postInput" class="form-label">Post</label>
+                        <input type="text" class="form-control" id="t90-postInput" 
+                               name="post" placeholder="None">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="t90-ebandSelect" class="form-label">Energy Band</label>
+                        <input type="text" class="form-control" id="t90-ebandSelect" 
+                               name="energy_band" placeholder="e.g. 3">
+                    </div>
+                </div>
+            </div>
+
+            <input type="hidden" id="t90-tstart" name="tstart">
+            <input type="hidden" id="t90-tstop" name="tstop">
+            <input type="hidden" name="obsname" value="{{ orbit_info.obsname }}">
+            <input type="hidden" name="extracted_orbit_path" value="{{ extracted_orbit_path }}">
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-success" id="t90-manual-submit" style="display: none;">
+                    <i class="fas fa-calculator me-1"></i>Generate T90
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- T90 Plot Container -->
+<div id="t90Results" class="card mt-3" style="display:none;">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-image me-2"></i>T90 Analysis Plot
+        </h5>
+    </div>
+    <div class="card-body">
+        <div id="t90-lc-plot-container" class="text-center">
+            <div id="t90-lc-plot"></div>
+        </div>
+        <div class="text-center mt-3">
+            <button id="submit-interval-btn" class="btn btn-primary" style="display:none;">
+                <span id="button-text">
+                    <i class="fas fa-check me-1"></i>Submit Interval
+                </span>
+                <span id="spinner" class="spinner-border spinner-border-sm ms-2" 
+                      role="status" aria-hidden="true" style="display:none;"></span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- T90 Results -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-table me-2"></i>T90 Analysis Results
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Detector</th>
+                        <th>Quad Used</th>
+                        <th>T90 (s)</th>
+                        <th>Rejected Ratio</th>
+                        <th>Time Binning (s)</th>
+                        <th>Time of Peak</th>
+                        <th>BG Rate (counts/s)</th>
+                        <th>Peak Rate (counts/s)</th>
+                        <th>Total Counts</th>
+                        <th>View PDF</th>
+                        <th>View Text</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if t90_results %}
+            {% for result in t90_results %}
+            <tr>
+                <td>{{ result.detector }}</td>
+                <td>{{ result.quad_used|default('N/A') }}</td>
+                <td>
+                    {{ result.t90.value|default('N/A') if result.t90 is defined and result.t90.value is defined else (result.t90|default('N/A')) }}
+                    {% if result.t90 is defined and result.t90.error_plus is defined and result.t90.error_minus is defined %}
+                    (+{{ result.t90.error_plus }}, -{{ result.t90.error_minus }})
+                    {% endif %}
+                </td>
+                <td>{{ result.rejected_ratio|default('N/A') }}%</td>
+                <td>{{ result.bin_size }}</td>
+                <td>{{ result.peak_time.value|default('N/A') if result.peak_time is defined and result.peak_time.value is defined else (result.peak_time|default('N/A')) }}</td>
+                <td>
+                    {% if result.bg_rate is defined and result.bg_rate.value is defined %}
+                        {{ result.bg_rate.value|default('N/A') }}
+                        {% if result.bg_rate.error_plus is defined and result.bg_rate.error_minus is defined %}
+                        (+{{ result.bg_rate.error_plus }}, -{{ result.bg_rate.error_minus }})
+                        {% endif %}
+                    {% else %}
+                        {{ result.bg_rate|default('N/A') }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.peak_rate is defined and result.peak_rate.value is defined %}
+                        {{ result.peak_rate.value|default('N/A') }}
+                        {% if result.peak_rate.error_plus is defined and result.peak_rate.error_minus is defined %}
+                        (+{{ result.peak_rate.error_plus }}, -{{ result.peak_rate.error_minus }})
+                        {% endif %}
+                    {% else %}
+                        {{ result.peak_rate|default('N/A') }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.total_counts is defined and result.total_counts.value is defined %}
+                        {{ result.total_counts.value|default('N/A') }}
+                        {% if result.total_counts.error_plus is defined and result.total_counts.error_minus is defined %}
+                        (+{{ result.total_counts.error_plus }}, -{{ result.total_counts.error_minus }})
+                        {% endif %}
+                    {% else %}
+                        {{ result.total_counts|default('N/A') }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.pdf_exists %}
+                    <a href="{{ url_for('inspect.t90_pdf_file', superevent_id=superevent_id, filename=result.pdf_filename, extracted_orbit_path=extracted_orbit_path) }}"
+                        target="_blank" class="btn btn-sm btn-primary">
+                        <i class="fas fa-file-pdf me-1"></i>View PDF
+                    </a>    
+                    {% else %}
+                    <span class="text-muted">Not available</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if result.pdf_exists %}
+                    <a href="{{ url_for('inspect.t90_pdf_file', superevent_id=superevent_id, filename=result.txt_filename, extracted_orbit_path=extracted_orbit_path) }}"
+                        target="_blank" class="btn btn-sm btn-success">
+                        <i class="fas fa-file-alt me-1"></i>View Text
+                    </a>    
+                    {% else %}
+                    <span class="text-muted">Not available</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="11" class="text-muted">No T90 results found</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+    </div>
+</div>
+
+
+<!-- Manual T90 Results Table (dynamic) -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-table me-2"></i>Manual T90 Analysis Results
+        </h5>
+    </div>
+    <div class="card-body">
+        <div id="manualT90TableContainer"></div>
+    </div>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+<script>
+
+function renderT90Plot(formData, superevent_id) {
+    fetch(`/inspect/${superevent_id}/t90_lightcurve`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        const time = data.time;
+        const rate = data.rate;
+
+        // Get trigger_time from superevent_id
+        let trigger_time = null;
+        try {
+            trigger_time = parseFloat(superevent_id.replace('S', ''));
+        } catch (e) {
+            trigger_time = null;
+        }
+
+        // Define the vertical line shape if trigger_time is valid
+        let shapes = [];
+        if (trigger_time !== null && !isNaN(trigger_time)) {
+            shapes.push({
+                type: 'line',
+                x0: trigger_time,
+                x1: trigger_time,
+                y0: 0,
+                y1: 1,
+                xref: 'x',
+                yref: 'paper',
+                line: { color: 'magenta', width: 2, dash: 'dash' }
+            });
+        }
+
+        Plotly.newPlot('t90-lc-plot', [{
+            x: time,
+            y: rate,
+            mode: 'lines',
+            name: 'Rate'
+        }], {
+            title: 'T90 Lightcurve',
+            xaxis: { 
+                title: 'Time', rangeslider: { visible: true }, 
+                range: [Math.min(...time), Math.max(...time)],
+                tickformat: '.2f'
+                },
+            yaxis: { title: 'Rate' },
+            shapes: shapes
+        });
+
+        // Set up range selection
+        document.getElementById('t90-lc-plot').on('plotly_relayout', function(eventdata) {
+            if (eventdata['xaxis.range[0]'] && eventdata['xaxis.range[1]']) {
+                const tstart = eventdata['xaxis.range[0]'];
+                const tstop = eventdata['xaxis.range[1]'];
+                document.getElementById('submit-interval-btn').style.display = 'inline-block';
+
+                // Set click handler dynamically when tstart and tstop are available
+                document.getElementById('submit-interval-btn').onclick = function () {
+                    const formValues = collectFormValues();
+                    submitRunT90(tstart, tstop, formValues, superevent_id);
+                };
+            }
+        });
+    });
+}
+
+function collectFormValues() {
+    const detector = document.getElementById('t90-detectorSelect').value;
+    let bin_size = document.getElementById('t90-binSizeSelect').value;
+    
+    // If "other" is selected, use the custom input value
+    if (bin_size === 'other') {
+        bin_size = document.getElementById('customBinSizeInputT90').value;
+    }
+    
+    const energy_band = document.getElementById('t90-ebandSelect').value;
+    const pre = document.getElementById('t90-preInput').value;
+    const post = document.getElementById('t90-postInput').value;
+    let exclude_quads = Array.from(document.querySelectorAll('input[name="exclude_quads"]:checked')).map(cb => cb.value).join(',');
+    const interval = document.getElementById('t90-intervalInput').value;
+    const n_runs = document.getElementById('t90-nRunsInput').value;
+    const extracted_orbit_path = document.querySelector('input[name="extracted_orbit_path"]')?.value || null;
+    console.log("Debug - extracted_orbit_path from form:", extracted_orbit_path);
+
+    let all_quads = [0, 1, 2, 3];
+    let excluded = exclude_quads.split(',').map(q => parseInt(q.trim())).filter(q => !isNaN(q));
+    let quads = all_quads.filter(q => !excluded.includes(q));
+
+    return { detector, bin_size, energy_band, pre, post, exclude_quads, interval, n_runs, quads, extracted_orbit_path };
+}
+
+
+function submitRunT90(tstart, tstop, formValues, superevent_id) {
+    const payload = {
+        ...formValues,
+        tstart,
+        tstop
+    };
+
+    console.log("Submitting payload to run_t90:", payload);
+    
+    // Show spinner and change button text
+    let buttonText = document.getElementById('button-text');
+    let spinner = document.getElementById('spinner');
+    
+    // Change button text and show spinner
+    buttonText.innerHTML = '<i class="fas fa-clock me-1"></i>Running T90...';
+    spinner.style.display = 'inline-block';
+    
+    fetch(`/inspect/${superevent_id}/run_t90`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Hide spinner and reset button text
+        spinner.style.display = 'none';
+        buttonText.innerHTML = '<i class="fas fa-check me-1"></i>Submit Interval';
+        
+        // After running T90, fetch and render manual results
+        fetchManualT90Results(superevent_id, payload.extracted_orbit_path);
+    })
+    .catch(error => {
+        // Hide spinner and reset button text on error
+        spinner.style.display = 'none';
+        buttonText.innerHTML = '<i class="fas fa-check me-1"></i>Submit Interval';
+        console.error('Error running T90:', error);
+    });
+}
+
+function fetchManualT90Results(superevent_id, extracted_orbit_path) {
+    fetch(`/inspect/${superevent_id}/manual_t90_results?extracted_orbit_path=${encodeURIComponent(extracted_orbit_path)}`)
+        .then(response => response.json())
+        .then(data => {
+            renderManualT90Table(data.t90_manual_results, superevent_id, extracted_orbit_path);
+        })
+        .catch(error => {
+            console.error('Error fetching manual T90 results:', error);
+            const container = document.getElementById('manualT90TableContainer');
+            container.innerHTML = '<div class="alert alert-danger">Error loading T90 results</div>';
+        });
+}
+
+function renderManualT90Table(results,superevent_id, extracted_orbit_path) {
+    console.log("superevent_id:", superevent_id);
+    console.log("extracted_orbit_path:", extracted_orbit_path);
+    console.log("Manual T90 Results:", results);    
+    let mod_superevent_id = `${superevent_id}/manual_t90`;
+    console.log("Modified superevent_id for manual T90:", mod_superevent_id);
+    const container = document.getElementById('manualT90TableContainer');
+    if (!results || results.length === 0) {
+        container.innerHTML = '<table class="table table-bordered table-hover"><thead class="thead-light"><tr><th>Detector</th><th>Quad Used</th><th>T90 (s)</th><th>Rejected Ratio</th><th>Time Binning (s)</th><th>Time of Peak</th><th>BG Rate</th><th>Peak Rate</th><th>Total Counts</th><th>View PDF</th><th>View Text</th></tr></thead><tbody><tr><td colspan="11" class="text-muted">No manual T90 results found</td></tr></tbody></table>';
+        return;
+    }
+    let html = '<table class="table table-bordered table-hover"><thead class="thead-light"><tr><th>Detector</th><th>Quad Used</th><th>T90 (s)</th><th>Rejected Ratio</th><th>Time Binning (s)</th><th>Time of Peak</th><th>BG Rate</th><th>Peak Rate</th><th>Total Counts</th><th>View PDF</th><th>View Text</th></tr></thead><tbody>';
+    for (const result of results) {
+        html += `<tr>`;
+        html += `<td>${result.detector || 'N/A'}</td>`;
+        html += `<td>${result.quad_used || 'N/A'}</td>`;
+        // T90
+        if (result.t90 && typeof result.t90 === 'object') {
+            html += `<td>${result.t90.value !== undefined ? result.t90.value : 'N/A'}`;
+            if (result.t90.error_plus !== undefined && result.t90.error_minus !== undefined) {
+                html += ` (+${result.t90.error_plus}, -${result.t90.error_minus})`;
+            }
+            html += `</td>`;
+        } else {
+            html += `<td>${result.t90 || 'N/A'}</td>`;
+        }
+        html += `<td>${result.rejected_ratio || 'N/A'}%</td>`;
+        html += `<td>${result.bin_size || 'N/A'}</td>`;
+        // Peak Time
+        if (result.peak_time && typeof result.peak_time === 'object') {
+            html += `<td>${result.peak_time.value !== undefined ? result.peak_time.value : 'N/A'}</td>`;
+        } else {
+            html += `<td>${result.peak_time || 'N/A'}</td>`;
+        }
+        // BG Rate
+        if (result.bg_rate && typeof result.bg_rate === 'object') {
+            html += `<td>${result.bg_rate.value !== undefined ? result.bg_rate.value : 'N/A'}`;
+            if (result.bg_rate.error_plus !== undefined && result.bg_rate.error_minus !== undefined) {
+                html += ` (+${result.bg_rate.error_plus}, -${result.bg_rate.error_minus})`;
+            }
+  
+        } else {
+            html += `<td>${result.bg_rate || 'N/A'}`;
+  
+            html += `</td>`;
+        }
+        // Peak Rate
+        if (result.peak_rate && typeof result.peak_rate === 'object') {
+            html += `<td>${result.peak_rate.value !== undefined ? result.peak_rate.value : 'N/A'}`;
+            if (result.peak_rate.error_plus !== undefined && result.peak_rate.error_minus !== undefined) {
+                html += ` (+${result.peak_rate.error_plus}, -${result.peak_rate.error_minus})`;
+            }
+            
+        } else {
+            html += `<td>${result.peak_rate || 'N/A'}`;
+
+            html += `</td>`;
+        }
+        // Total Counts
+        if (result.total_counts && typeof result.total_counts === 'object') {
+            html += `<td>${result.total_counts.value !== undefined ? result.total_counts.value : 'N/A'}`;
+            if (result.total_counts.error_plus !== undefined && result.total_counts.error_minus !== undefined) {
+                html += ` (+${result.total_counts.error_plus}, -${result.total_counts.error_minus})`;
+            }
+            html += `</td>`;
+        } else {
+            html += `<td>${result.total_counts || 'N/A'}</td>`;
+        }
+        // PDF link
+        html += `<td>`;
+        if (result.pdf_exists) {
+            html += `<a href="/serve_file_t90/${superevent_id}/${encodeURIComponent(result.pdf_filename)}/${encodeURIComponent(extracted_orbit_path)}?flag_manual=true" target="_blank" class="btn btn-sm btn-primary"><i class="fas fa-file-pdf me-1"></i>View PDF</a>`;
+        } else {
+            html += '<span class="text-muted">Not available</span>';
+        }
+        html += `</td>`;
+        // Text file link
+        html += `<td>`;
+        if (result.pdf_exists) {
+            html += `<a href="/serve_file_t90/${superevent_id}/${encodeURIComponent(result.txt_filename)}/${encodeURIComponent(extracted_orbit_path)}?flag_manual=true" target="_blank" class="btn btn-sm btn-success"><i class="fas fa-file-alt me-1"></i>View Text</a>`;
+        } else {
+            html += '<span class="text-muted">Not available</span>';
+        }
+        html += `</td>`;
+        html += `</tr>`;
+    }
+    html += '</tbody></table>';
+    container.innerHTML = html;
+}
+
+
+
+document.addEventListener('DOMContentLoaded', function () {
+    const showBtn = document.getElementById('t90-showFormBtn');
+    const form = document.getElementById('t90-manualForm');
+    const generateLc = document.getElementById('t90-manual-submit');
+    const resultsDiv = document.getElementById('t90Results');
+    const detectorSelect = document.getElementById('t90-detectorSelect');
+    const binSizeSelect = document.getElementById('t90-binSizeSelect');
+
+    // Config data from Flask template
+    const config = {
+        czt_time_bins: {{ config.czt_time_bins | tojson }},
+        veto_time_bins: {{ config.veto_time_bins | tojson }}
+    };
+
+    // Function to populate bin size dropdown based on detector selection
+    function populateBinSizes(detector) {
+        // Clear existing options
+        binSizeSelect.innerHTML = '<option value="">Select bin size...</option>';
+        
+        let timeBins = [];
+        if (detector === 'CZT') {
+            timeBins = config.czt_time_bins;
+        } else if (detector === 'Veto') {
+            timeBins = config.veto_time_bins;
+        }
+        
+        // Populate dropdown with time bins
+        timeBins.forEach(bin => {
+            const option = document.createElement('option');
+            option.value = bin;
+            option.textContent = bin;
+            binSizeSelect.appendChild(option);
+        });
+
+        // Add "Other" option
+        const otherOption = document.createElement('option');
+        otherOption.value = 'other';
+        otherOption.textContent = 'Other (custom)';
+        binSizeSelect.appendChild(otherOption);
+    }
+
+    // Event listener for detector change
+    detectorSelect.addEventListener('change', function() {
+        populateBinSizes(this.value);
+    });
+
+    // Event listener for bin size dropdown change
+    binSizeSelect.addEventListener('change', function() {
+        const customBinSizeGroup = document.getElementById('customBinSizeGroupT90');
+        if (this.value === 'other') {
+            customBinSizeGroup.style.display = 'block';
+        } else {
+            customBinSizeGroup.style.display = 'none';
+            // Clear the custom input when not needed
+            document.getElementById('customBinSizeInputT90').value = '';
+        }
+    });
+
+    // Initialize with default detector selection
+    populateBinSizes(detectorSelect.value);
+
+    // Extract superevent_id and extracted_orbit_path from the page
+    const urlParts = window.location.pathname.split('/');
+    let superevent_id = null;
+    for (let i = 0; i < urlParts.length; i++) {
+        if (urlParts[i].startsWith('inspect_')) {
+            superevent_id = urlParts[i].replace('inspect_', '');
+            break;
+        }
+        if (urlParts[i] === 'inspect' && urlParts[i + 1]) {
+            superevent_id = urlParts[i + 1];
+            break;
+        }
+    }
+    const extracted_orbit_path = document.querySelector('input[name="extracted_orbit_path"]')?.value || null;
+
+    // On page load, fetch and render manual T90 results if any
+    if (superevent_id && extracted_orbit_path) {
+        fetchManualT90Results(superevent_id, extracted_orbit_path);
+    }
+
+    showBtn.addEventListener('click', function () {
+        form.style.display = 'block';
+        generateLc.style.display = 'block';
+        showBtn.style.display = 'none';
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        // Show the results container
+        resultsDiv.style.display = 'block';
+
+        // Handle custom bin size before creating FormData
+
+        const customBinSizeInput = document.getElementById('customBinSizeInputT90');
+        
+        if (binSizeSelect.value === 'other') {
+            // Temporarily set the dropdown value to the custom input value
+            binSizeSelect.value = customBinSizeInput.value;
+        }
+
+        const formData = new FormData(form);
+        
+        // Restore the dropdown value to 'other' if it was changed
+        if (customBinSizeInput.value && binSizeSelect.value === customBinSizeInput.value) {
+            binSizeSelect.value = 'other';
+        }
+        
+        // superevent_id and extracted_orbit_path already extracted above
+        if (!superevent_id) {
+            resultsDiv.innerHTML = '<span class="text-danger">Could not determine superevent ID.</span>';
+            return;
+        }
+
+        renderT90Plot(formData, superevent_id);
+    });
+
+    // Advanced checkbox toggle
+    const advCheckbox = document.getElementById('t90-advanceOptionsCheckbox');
+    const advFields = document.getElementById('t90-advanceOptionsFields');
+    advCheckbox.addEventListener('change', function () {
+        advFields.style.display = advCheckbox.checked ? 'block' : 'none';
+    });
+});
+
+
+</script>
+

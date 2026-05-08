@@ -1,0 +1,15 @@
+{
+    "infile": {
+         "default":"AS1T05_046T01_9000005266_37025cztM0_level2_quad_clean.evt",
+         "help":"Event file to process",
+         "type":"str"
+    },
+    "config": {
+        "default":"config.yaml",
+        "help":"Config file containing windows",
+        "type":"str"
+   }
+
+
+}
+         

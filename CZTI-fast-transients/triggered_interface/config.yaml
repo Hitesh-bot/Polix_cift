@@ -1,0 +1,37 @@
+bulk_outname: SGR_Test_3
+ra: 19h35m
+dec: 21d54m
+nature:
+  GRB
+# NAture: 
+# GRB or FRB or EMGW
+trigger_outnames:
+  - SGR10
+  - SGR11
+  - SGR12
+  - SGR13
+  - SGR14
+  - SGR15
+  - SGR16
+  - SGR17
+trigger_times:
+  - 2020-05-24T22:05:03.480
+  - 2020-05-24T23:18:15.000
+  - 2020-05-25T00:57:45.000
+  - 2020-05-26T21:09:38.000
+  - 2020-05-27T11:18:56.690
+  - 2020-05-28T09:31:59.920
+  - 2020-05-29T04:37:38.300
+  - 2020-05-29T13:01:17.580
+  - 2020-05-29T13:02:40.000
+byf_names:
+
+rfreqs:
+
+fwhms:
+
+rfluxs:
+
+flimits:
+  no
+# yes or no

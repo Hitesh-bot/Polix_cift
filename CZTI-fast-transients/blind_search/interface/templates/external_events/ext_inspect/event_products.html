@@ -1,0 +1,52 @@
+<!-- Event Products Section -->
+<div class="card mb-4 ">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-images me-2"></i>Event Images
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if matched_files %}
+        <div class="row g-3 justify-content-center">
+            {% for file in matched_files %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="image-container text-center p-2">
+                        {% if file['pdf'] %}
+                        <a href="{{ url_for('external_events.serve_external_product', triggertime=event.triggertime_isot, filename=file['pdf']) }}"
+                            target="_blank" title="Click to view PDF">
+                            <img src="{{ url_for('external_events.serve_external_product', triggertime=event.triggertime_isot, filename=file['png']) }}"
+                                class="img-fluid" alt="Super Event Image" style="max-height: 250px; object-fit: contain; cursor: pointer;">
+                        </a>
+                        {% else %}
+                        <img src="{{ url_for('external_events.serve_external_product', triggertime=event.triggertime_isot, filename=file['png']) }}"
+                                class="img-fluid" alt="Super Event Image" style="max-height: 250px; object-fit: contain; cursor: pointer;">
+                        {% endif %}
+                    </div>
+                    <div class="card-body text-center">
+                        {% if file['pdf'] %}
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-secondary btn-sm view-plot-btn" 
+                                data-detector="{{ file['detector'] }}" 
+                                data-bin-size="{{ file['bin_size'] }}" 
+                                data-energy-band="{{ file['energy_band'] }}" 
+                                data-orbit="{{ file['orbit'] }}" 
+                                data-quadrants="{{ file['quadrants'] | join(',') }}">
+                                <i class="fas fa-chart-line me-1"></i>View Plot
+                            </button>
+                        </div>
+                        {% else %}
+                        <p class="text-muted mb-0">No matching PDF found</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle me-2"></i>No files found for this event.
+        </div>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Triggered Search | Scanning Page</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static',filename='bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Custom styles for this template -->
+    <link href="{{ url_for('static',filename='theme.css') }}" rel="stylesheet">
+  
+
+  </head> 
+  <body>
+
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="{{url_for('home')}}">Triggered Search</a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav">
+            <li class="active"><a href="{{url_for('home')}}">Home</a></li>
+            <li><a href="{{url_for('scan')}}">Triggered Search Scanning Page</a></li>
+            <li><a href="{{url_for('bulk')}}">Bulk Triggered Search</a>/li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <h2> Triggered Search Events</h2>
+    <form method="POST" action="{{url_for('bulkinput',number=number)}}">
+    <label for="bulk_name">Enter the name of the Bulk Triggered Search</label>
+    <input type="text" name="bulk_name" placeholder="SGR">
+    <table class="table table-striped" id=table_id>
+      <thead class="thead-dark">
+      <th>
+        
+        <tr>
+          <th>Entry No.</th>
+          <th>Trigger Id</th>
+          <th>RA</th>
+          <th>Dec</th>
+          <th>Trigger Time</th>
+          <th>Nature</th>
+          <th>Baystar File</th>
+          <th>Rfreq</th>
+          <th>FWHM</th>
+          <th>Rflux</th>
+        </tr>
+      </th>
+      </thead>
+      <tbody>
+        {% for se in number %}
+        <tr>
+          <td>{{se}}</td>
+          <td><input type="text" class="form-control" name="outname" placeholder="S190825"></td>
+          <td><input type="text" name="ra" class="form-control" placeholder="322.07 or 10:22:30 or 19h35m"></td>
+          <td><input type="text" class="form-control" name="dec" placeholder="322.07 or -07:25:30 or 21d54m"></td>
+          <td><input type="text" class="form-control" name="ttime" placeholder="yyyy-mm-ddThh:mm:ss"></td>
+          <td>    <select name="nature">
+                    <option value="GRB">GRB</option>
+                    <option value="FRB">FRB</option>
+                    <option value="EMGW">EMGW</option>
+                  </select></td>
+          <td><input type="text" name="bayestar_file" class="form-control" placeholder="/home/czti/..."></td>
+          <td><input type="text" name="rfreq" class="form-control" placeholder="MHz"></td>
+          <td><input type="text" name="fwhm" class="form-control" placeholder="msec"></td>
+          <td><input type="text" name="rflux" class="form-control" placeholder="Jy"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p><button type="submit" name="action" value="Submit" class=''>Search</button></p>
+  </form>
+  </body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Triggered Search | Home</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static',filename='bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Custom styles for this template -->
+    <link href="{{ url_for('static',filename='theme.css') }}" rel="stylesheet">
+  
+
+  </head> 
+  <body>
+
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="{{url_for('home')}}">Triggered Search</a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav">
+            <li class="active"><a href="{{url_for('home')}}">Home</a></li>
+            <li><a href="{{url_for('scan')}}">Triggered Search Scanning Page</a></li>
+            <li><a href="{{url_for('bulk')}}">Bulk Triggered Search</a>/li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  <div class="container theme-showcase col-sm-8 col-sm-offset-1 role= 'main'" >
+
+      <div class="row">
+        <div>
+          <div class="panel panel-primary">
+
+            <div class="panel-heading">
+            <h3 class="panel-title">Triggered Search </h3>
+            </div>
+            <div class="panel-body">
+              <form method="POST" action="{{url_for('bulk')}}">
+              <div>
+                <label for="number">Enter the number of Triggers for Bulk Search</label>
+                <input type="text" name="number">
+              </div>  
+              <p><button type="submit" name="action" value="Submit" class=''>Search</button></p>
+            <div>
+              <label for="config_file">Config-File Mode</label>
+              <input type="text" name="config_file" placeholder="Enter the complete path to the config.yaml file">
+              <p><button type="submit" name="action" value="config" >Config File</button></p>
+            </div>
+            <div class="form-group"><p>Bulk search id: <select name="bulk_scan">
+              {% for id in bulk_ids %}
+                <option value="{{id[0]}}" class="form-control">{{id[0]}}</option>
+              {% endfor %}
+            </select></p>
+            <p><button type="submit" name="action" value="bulkscan" >Config File</button></p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <h2>Sample Config File:</h2>
+    <p>bulk_outname: Test_run</p>
+    <p>ra: 19h35m</p>
+    <p>dec: 21d54m </p>
+    <p>nature:</p>
+    <p>    GRB </p>
+    <p># Nature: </p>
+    <p># GRB or FRB or EMGW</p>
+    <p>trigger_outnames:</p>
+    <p>  - Test1</p>
+    <p>  - Test2</p>
+    <p>trigger_times:</p>
+    <p>  - 2020-05-12T18:26:13</p>
+    <p>  - 2020-05-12T18:34:15</p>
+    <p>byf_names:</p>
+
+    <p>rfreqs:</p>
+
+    <p>fwhms:</p>
+
+    <p>rfluxs:</p>
+  </body>
+</html>

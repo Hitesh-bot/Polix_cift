@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+   <!--  <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Triggered Search | Home</title>
+ -->
+    <!-- Bootstrap core CSS -->
+    <!-- <link href="{{ url_for('static',filename='bootstrap.min.css') }}" rel="stylesheet"> -->
+    <!-- Custom styles for this template -->
+    <!-- <link href="{{ url_for('static',filename='theme.css') }}" rel="stylesheet"> -->
+  
+
+  </head> 
+  <body>
+
+    <!-- <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="{{url_for('home')}}">Triggered Search</a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav">
+            <li class="active"><a href="{{url_for('home')}}">Home</a></li>
+            <li><a href="{{url_for('scan')}}">Triggered Search Scanning Page</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav> -->
+  <form method="POST">
+  <h2>The command line given is:</h2> 
+  {% for item in cmnd%}
+  {{item}} 
+  {% endfor %}
+ 
+  <p><button type="submit" name="action" value="Submit" class=''>Search</button></p>  
+  </form>
+</body>
+</html>

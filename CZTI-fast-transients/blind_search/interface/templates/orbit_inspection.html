@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>CIFT | Orbit Inspection</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static', filename='bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Custom styles -->
+    <link href="{{ url_for('static', filename='theme.css') }}" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+        <div class="container">
+            <div class="navbar-header">
+                <a class="navbar-brand" href="{{ url_for('home') }}">CIFT 2.0</a>
+            </div>
+            <div id="navbar" class="navbar-collapse collapse">
+                <ul class="nav navbar-nav">
+                    <li><a href="{{ url_for('home') }}">Home</a></li>
+                    <li><a href="{{ url_for('trighome') }}">Triggered Search</a></li>
+                    <li class="active"><a href="{{ url_for('orbit_tools') }}">Orbit Tools</a></li>
+                    <li><a href="{{ url_for('external_events.external_trigger_scan') }}">Ext Trigger Scan</a></li>
+                    {% if 'email' in session %}
+                    <li><a href="{{ url_for('admin.admin_dashboard') }}">Welcome, {{ session['first_name'] }}</a></li>
+                    <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
+                    {% else %}
+                    <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <button id="dark-mode-toggle">
+                <img id="dark-mode-icon" src="{{ url_for('static', filename='icons/moon.svg') }}"
+                    alt="Toggle Dark Mode">
+            </button>
+            <!-- Include Dark Mode Script -->
+            <script src="{{ url_for('static', filename='darkmode.js') }}"></script>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class=" section">
+            <!-- Orbit Selection Form -->
+            {% if not obsnames %}
+            <form method="POST" action="{{ url_for('orbit_inspection') }}">
+                <div class="form-group">
+                    <label for="orbit">Enter Orbit Number (e.g., 51515):</label>
+                    <input type="text" class="form-control" id="orbit" name="orbit" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit</button>
+            </form>
+            {% elif obsnames %}
+            <form method="POST" action="{{ url_for('orbit_inspection') }}">
+                <div class="form-group">
+                    <label for="obsname">Multiple OBSNAMEs found for the orbit. Please select one:</label>
+                    <select class="form-control" id="obsname" name="obsname" required>
+                        {% for obsname in obsnames %}
+                        <option value="{{ obsname }}">{{ obsname }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="section ">
+            <h2>Generate Plots</h2>
+            <form method="POST" action="{{ url_for('plot_fits') }}" id="fits-plot-form">
+                <div class="form-group">
+                    <label for="detector">Select Detector:</label>
+                    <select class="form-control" id="detector" name="detector" required>
+                        <option value="CZT">CZT</option>
+                        <option value="VETO">VETO</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="bin_size">Select Bin Size:</label>
+                    <select class="form-control" id="bin_size" name="bin_size" required>
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="energy_band">Select Energy Band:</label>
+                    <select class="form-control" id="energy_band" name="energy_band" required>
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Select Quadrant(s):</label><br>
+                    {% for q in range(4) %}
+                    <label class="checkbox-inline">
+                        <input type="checkbox" name="quadrant" value="{{ q }}"> Q{{ q }}
+                    </label>
+                    {% endfor %}
+                </div>
+                <input type="hidden" name="orbit" value="{{ selected_obsname.split('_')[5] if selected_obsname else '' }}">
+                <button type="submit" class="btn btn-primary">Generate Plot</button>
+            </form>
+            <div id="plotly-plot"></div>
+
+            <script>
+                const config = {
+                    czt_time_bins: {{ config['czt_time_bins']|tojson }},
+                    veto_time_bins: {{ config['veto_time_bins']|tojson }},
+                    czt_energy_bands: {{ config['czt_energy_bands']|tojson }},
+                    veto_energy_bands: {{ config['veto_energy_bands']|tojson }}
+                };
+
+                function updateBinSizes() {
+                    const detector = document.getElementById('detector').value;
+                    const binSelect = document.getElementById('bin_size');
+                    binSelect.innerHTML = '';
+                    const bins = detector === 'CZT' ? config.czt_time_bins : config.veto_time_bins;
+                    bins.forEach(bin => {
+                        let opt = document.createElement('option');
+                        opt.value = bin;
+                        opt.text = bin;
+                        binSelect.appendChild(opt);
+                    });
+                }
+
+                function updateEnergyBands() {
+                    const detector = document.getElementById('detector').value;
+                    const bandSelect = document.getElementById('energy_band');
+                    bandSelect.innerHTML = '';
+                    const bands = detector === 'CZT' ? config.czt_energy_bands : config.veto_energy_bands;
+                    Object.entries(bands).forEach(([key, range]) => {
+                        let opt = document.createElement('option');
+                        opt.value = key;
+                        opt.text = `[${range[0]}, ${range[1]}]`;
+                        bandSelect.appendChild(opt);
+                    });
+                }
+
+                document.getElementById('detector').addEventListener('change', () => {
+                    updateBinSizes();
+                    updateEnergyBands();
+                });
+
+                // Initialize dropdowns on page load
+                updateBinSizes();
+                updateEnergyBands();        
+
+                document.getElementById('fits-plot-form').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const selectedQuadrants = Array.from(
+                        document.querySelectorAll('input[name="quadrant"]:checked')
+                    ).map(cb => cb.value);
+                    if (selectedQuadrants.length === 0) {
+                        alert("Please select at least one quadrant.");
+                        return;
+                    }
+                    const formData = new FormData(this);
+                    formData.delete('quadrant');
+                    selectedQuadrants.forEach(q => formData.append('quadrant', q));
+
+                    fetch(this.action, {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.error) {
+                            document.getElementById('plotly-plot').innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+                        } else {
+                            let plotData = JSON.parse(data);
+                            Plotly.newPlot('plotly-plot', plotData.data, plotData.layout);
+                        }
+                    })
+                    .catch(err => {
+                        document.getElementById('plotly-plot').innerHTML = `<div class="alert alert-danger">Error: ${err}</div>`;
+                    });
+                });
+            </script>
+        </div>
+    </div>
+
+    <!-- PDF Display Section -->
+    {% if pdf_data %}
+    <div class="container">
+        <div class="table-container">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Algorithm</th>
+                        <th>Detector</th>
+                        <th>Time Binning (s)</th>
+                        <th>PDF</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in pdf_data %}
+                    <tr>
+                        <td>{{ item.algorithm }}</td>
+                        <td>{{ item.detector }}</td>
+                        <td>{{ item.time_bin }}</td>
+                        <td>
+                            <a href="{{ url_for('serve_orbit_pdf', pdf_path=item.path) }}" target="_blank"
+                                class="btn btn-sm btn-primary">View PDF</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}  
+
+
+
+</body>
+
+</html>

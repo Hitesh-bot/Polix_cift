@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title> CIFT | Home</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static',filename='bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Custom styles for this template -->
+    <link href="{{ url_for('static',filename='theme.css') }}" rel="stylesheet">
+  
+
+  </head> 
+  <body>
+
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="{{url_for('home')}}"> CIFT </a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav">
+            <li class="active"><a href="{{url_for('home')}}">Home</a></li>
+            <li><a href="{{url_for('home')}}">GRB Blind Search</a></li>
+            <li><a href="{{url_for('trighome')}}">Triggered Search</a></li>
+            <li><a href="{{url_for('scan')}}">Triggered Search Scanning Page</a></li>
+            <li><a href="{{url_for('bulk')}}">Bulk Triggered Search</a>/li>
+            <li><a href="{{url_for('add_tag')}}">Add Tag</a></li>
+            <li><a href="{{url_for('process_data')}}">Process Data</a></li>
+            <li><a href="{{url_for('get_diagnostics')}}">Diagnostics</a></li>
+            
+          </ul>
+        </div>
+      </div>
+    </nav>
+    <div class="container theme-showcase col-sm-8 col-sm-offset-1 role= 'main'" >
+
+      <div class="row">
+        
+          <div class="panel panel-primary">
+
+            <div class="panel-heading">
+            <h3 class="panel-title">GRB Search</h3>
+            </div>
+            <div class="panel-body">
+             <h1>Diagnostics Page</h1>
+            <h3>First Enter the triggertime, Then according to UTC, Enter Obs-ID and Orbit from the CZTI DQR page</h3>
+            <form action="{{url_for('get_diagnostics')}}" method="POST">
+                <p> Enter Triggertime in seconds: <input type='text' name="ttime"/></p>
+                <p> <input type="submit" name="action" value="get_UTC"/></p>
+                <p> Time in UTC is: <output type="text" name="UTC">{{UTC}}</output></p>
+                <p>Enter obs-ID: <input type="text" name="obsid"/></p>
+                <p>Enter Orbit number:<input type="text" name="orbit"/></p>
+                <p><input type="submit" name="action" value="diagnostics"/></p>
+            </form>            
+            </div>
+          </div>
+        </div>
+    </div>
+  </body>
+
+</html>
