@@ -190,7 +190,18 @@ class SuperEvent:
         os.makedirs(f"{self.orbit.result_dir}/events/{self.eventid}", exist_ok=True)
         assert self.orbit.orbit == orbit
 
-        self.split = self.orbit.find_split(self.triggertime)
+      #  self.split = self.orbit.find_split(self.triggertime)
+      # -------------------------------------------------
+# ORIGINAL CIFT LOGIC
+# -------------------------------------------------
+
+# self.split = orbit.find_split(self.triggertime)
+
+# -------------------------------------------------
+# POLIX FIX
+# SINGLE SPLIT ORBIT
+# -------------------------------------------------
+        self.split = 0
 
         if self.split == -1:
             raise ValueError(

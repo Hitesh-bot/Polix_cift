@@ -2,162 +2,296 @@
 
 import os
 import sys
-import yaml
 import argparse
-import numpy as np
 import logging
-from t90_polix import plot_t90
+
+# =================================================
+# ADD CIFT ROOT
+# =================================================
+
 BASE_DIR = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..")
+    os.path.join(
+        os.path.dirname(__file__),
+        ".."
+    )
 )
+
 sys.path.append(BASE_DIR)
 
-# -------------------------
+# =================================================
 # IMPORTS
-# -------------------------
-from polix_utils import load_polix_events, apply_energy_cut
-from cift_adapter import CIFTAdapter
+# =================================================
 
-# CIFT algorithm
 from Algorithms.Nsigma import Nsigma
 
-# T90 module
-from t90_polix import plot_t90
+from EventHandler import EventHandler
 
+from polix.POLIXOrbit import POLIXOrbit
 
-# -------------------------
+# =================================================
 # LOGGER
-# -------------------------
+# =================================================
+
 def setup_logger():
+
     logger = logging.getLogger("POLIX")
+
     logger.setLevel(logging.INFO)
-    logger.addHandler(logging.StreamHandler())
+
+    if not logger.handlers:
+
+        ch = logging.StreamHandler()
+
+        logger.addHandler(ch)
+
     return logger
 
-
-# -------------------------
-# LIGHTCURVE BUILDER
-# -------------------------
-def build_lightcurve(time, det, bin_size):
-
-    bins = np.arange(time.min(), time.max(), bin_size)
-    t = 0.5 * (bins[:-1] + bins[1:])
-
-    rates = []
-
-    for d in range(4):
-        counts, _ = np.histogram(time[det == d], bins=bins)
-        rates.append(counts / bin_size)
-
-    rates = np.array(rates)
-
-    mask = np.zeros_like(rates, dtype=bool)
-
-    return t, rates, mask
-
-
-# -------------------------
-# EVENT SCORING
-# -------------------------
-def score(event):
-    _, sig = event
-    return np.max(sig)
-
-
-def is_valid_grb(sig):
-    """
-    Require at least 2 detectors above 2 sigma
-    """
-    return np.sum(sig > 2.0) >= 2
-
-
-# -------------------------
+# =================================================
 # MAIN
-# -------------------------
+# =================================================
+
 def main():
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--file", required=True)
+
+    parser.add_argument(
+
+        "--file",
+
+        required=True,
+
+        help="POLIX event FITS file"
+
+    )
+
     args = parser.parse_args()
 
-    config = yaml.safe_load(open(os.path.join(BASE_DIR, "config.yaml")))
     logger = setup_logger()
 
+    # =================================================
+    # CONFIG
+    # =================================================
+
+    config = {
+
+        # ---------------------------------------------
+        # FILTERING
+        # ---------------------------------------------
+
+        "filtertype": "median",
+
+        "filterorder": 3,
+
+        "filterwidth": 20,
+
+        # ---------------------------------------------
+        # BAD QUAD CUTS
+        # ---------------------------------------------
+
+        "bad_quad_frac_cutoff": 0.5,
+
+        "bad_quad_dip_cutoff": 5,
+
+        # ---------------------------------------------
+        # NSIGMA
+        # ---------------------------------------------
+
+        "Nsigma-N": 5,
+
+        # ---------------------------------------------
+        # EVENT HANDLER
+        # ---------------------------------------------
+
+        "SAA_buffer_time": 0,
+
+        "blind_candidate": False,
+
+        "spectrogram_time": 100,
+
+        "spectrogram_bins": 256,
+
+        "trigger_time_durations": [
+
+            0.1,
+            0.5,
+            1.0
+
+        ],
+
+        # ---------------------------------------------
+        # T90
+        # ---------------------------------------------
+
+        "t90_bin": 0.1,
+
+        "t90_background_order": 1,
+
+        "t90_sigma": 3,
+
+        "t90_search_window": 100,
+
+    }
+
+    # =================================================
+    # LOAD ORBIT
+    # =================================================
+
     print("\nLoading POLIX data...")
-    time, det, pha = load_polix_events(args.file)
 
-    time, det = apply_energy_cut(time, det, pha)
+    orbit = POLIXOrbit(
 
-    print("Building lightcurve...")
-    t, rates, mask = build_lightcurve(time, det, 0.1)
+        fits_file=args.file,
 
-    # -------------------------
-    # CIFT LIGHTCURVE
-    # -------------------------
-    adapter = CIFTAdapter(config, logger)
-    lc = adapter.build_lc(t, rates, mask)
+        config=config
 
-    # -------------------------
-    # CIFT DETECTION
-    # -------------------------
-    print("Running CIFT Nsigma...")
+    )
 
-    algo = Nsigma(config, logger)
-    peak_map, _ = algo.find_peaks(lc)
+    print(
 
-    inds = np.where(peak_map[-1])[0]
+        f"Orbit loaded "
+        f"({orbit.starttime:.2f} → {orbit.endtime:.2f})"
 
-    if len(inds) == 0:
-        print("No events detected.")
-        return
+    )
 
-    print(f"\nDetected {len(inds)} candidate bins")
+    # =================================================
+    # DETREND
+    # =================================================
 
-    # -------------------------
-    # COLLECT EVENTS
-    # -------------------------
-    events = []
+    print("\nDetrending lightcurves...")
 
-    for ind in inds:
-        t_evt, sig, _ = lc.get_stats(ind)
-        events.append((t_evt, sig))
+    orbit.detrend_lcs()
 
-    # -------------------------
-    # FILTER + SORT
-    # -------------------------
-    events = [e for e in events if is_valid_grb(e[1])]
+    # =================================================
+    # RUN NSIGMA
+    # =================================================
 
-    if len(events) == 0:
-        print("No valid GRB candidates after filtering.")
-        return
+    print("\nRunning Nsigma...")
 
-    events = sorted(events, key=score, reverse=True)
+    algo = Nsigma(
 
-    top_events = events[:5]
+        config=config,
 
-    print("\n===== ANALYSIS =====")
+        logger=logger
 
-    # -------------------------
-    # ANALYZE EVENTS
-    # -------------------------
-    for t_evt, sig in top_events:
+    )
 
-        print(f"\nEvent @ {t_evt:.2f} | max sigma={np.max(sig):.2f}")
+    algo.run(
 
-        # window extraction
-        window = 10  # seconds
+        orbit,
 
-        mask = (lc.time > t_evt - window) & (lc.time < t_evt + window)
+        plot=True
 
-        time_win = lc.time[mask]
-        counts_win = lc.rates.sum(axis=0)[mask]
+    )
 
-        # compute T90 + plot
-        plot_t90(time_win, counts_win, t_evt)
+    # =================================================
+    # PRINT RAW EVENTS
+    # =================================================
 
+    print("\n===== RAW EVENTS =====\n")
 
-# -------------------------
+    for event in orbit.events:
+
+        print(event)
+
+    # =================================================
+    # CONVERT EVENTS -> DICT FORMAT
+    # =================================================
+
+    converted_events = []
+
+    for ev in orbit.events:
+
+        converted_events.append({
+
+            "eventid": ev[0],
+
+            "triggertime": ev[1],
+
+            "detector": ev[2],
+
+            "time_bin": ev[3],
+
+            "timescale": ev[3],
+
+            "snr": ev[4],
+
+            "snr_list": ev[5],
+
+            "quads": ev[6],
+
+            "badquads": ev[7],
+
+            "coincs": ev[8]
+
+        })
+
+    orbit.events = converted_events
+
+    # =================================================
+    # CREATE SUPEREVENTS
+    # =================================================
+
+    print("\nCreating superevents...")
+
+    orbit.create_superevents()
+
+    print(
+
+        f"\nCreated "
+        f"{len(orbit.super_events)} "
+        f"superevents"
+
+    )
+
+    # =================================================
+    # STORE DATABASE
+    # =================================================
+
+    print("\nStoring events in database...")
+
+    orbit.store_in_table()
+
+    # =================================================
+    # RUN EVENT HANDLER
+    # =================================================
+
+    print("\nRunning EventHandler...")
+
+    try:
+
+        # =============================================
+        # IMPORTANT FIX:
+        # EventHandler only accepts orbit
+        # =============================================
+
+        handler = EventHandler(
+            orbit
+        )
+
+        handler.process()
+
+    except Exception as e:
+
+        print(
+
+            f"\nEventHandler failed: {e}"
+
+        )
+
+        import traceback
+
+        traceback.print_exc()
+
+    # =================================================
+    # DONE
+    # =================================================
+
+    print("\nPipeline completed.\n")
+
+# =================================================
 # ENTRY
-# -------------------------
+# =================================================
+
 if __name__ == "__main__":
+
     main()

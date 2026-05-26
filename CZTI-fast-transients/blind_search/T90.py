@@ -291,10 +291,61 @@ class T90:
         tot_counts = np.sum(detrend[grb_mask])*np.median(time[1:] - time[:-1])
         tpeak = time[grb_mask][np.argmax(detrend[grb_mask])]
         
-        cumsum = np.cumsum(detrend[~bkg_mask])
-        grb_start_ind = np.where(grb_mask[~bkg_mask])[0][0]
-        grb_stop_ind = np.where(grb_mask[~bkg_mask])[0][-1]
+        # cumsum = np.cumsum(detrend[~bkg_mask])
+        # grb_start_ind = np.where(grb_mask[~bkg_mask])[0][0]
+        # grb_stop_ind = np.where(grb_mask[~bkg_mask])[0][-1]
+        # -------------------------------------------------
+        # ORIGINAL CIFT CODE
+        # -------------------------------------------------
 
+        # cumsum = np.cumsum(detrend[~bkg_mask])
+        # grb_start_ind = np.where(grb_mask[~bkg_mask])[0][0]
+        # grb_stop_ind = np.where(grb_mask[~bkg_mask])[0][-1]
+
+        # -------------------------------------------------
+        # ADDED BY HITESH
+        # POLIX SAFE VERSION
+        # -------------------------------------------------
+
+        cumsum = np.cumsum(detrend[~bkg_mask])
+
+        valid_grb = np.where(
+            grb_mask[~bkg_mask]
+        )[0]
+
+        # -------------------------------------------------
+        # IF ALL GRB BINS WERE REMOVED
+        # DURING SIGMA CLIPPING
+        # -------------------------------------------------
+
+        if len(valid_grb) == 0:
+
+            if for_plot:
+
+                return (
+                    np.full_like(cumsum, np.nan),
+                    bkg_mask,
+                    np.nan,
+                    np.nan
+                )
+
+            return (
+
+                np.nan,   # bkg_rate
+                np.nan,   # peak_rate
+                np.nan,   # tot_counts
+                np.nan,   # t90
+                np.nan,   # tpeak
+                cumsum,
+                bkg_mask,
+                np.nan,   # t05
+                np.nan    # t95
+            )
+
+        grb_start_ind = valid_grb[0]
+
+        grb_stop_ind = valid_grb[-1]
+              
         _, pre_level, _ = sigma_clipped_stats(cumsum[:grb_start_ind])
         normalized_cumsum = cumsum - pre_level
         _, post_level, _ = sigma_clipped_stats(normalized_cumsum[grb_stop_ind+1:])

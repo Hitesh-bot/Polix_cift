@@ -92,19 +92,114 @@ class EventHandler:
             )
 
             ref = time.time()
+            #added and commented out by Hitesh for testing
+            # try:
+            #     superevent.get_t90()
+            #     best_stats = getattr(superevent, "best_t90_stats", {}) or {}
+            #     czt_stats = best_stats.get("Z") or {}
+            #     veto_stats = best_stats.get("V") or {}
+            #     self.czt_t90 = czt_stats.get("t90", np.nan)
+            #     self.veto_t90 = veto_stats.get("t90", np.nan)
+            # except Exception as e:
+            #     self.logger.error(
+            #         f"Error in T90 calculation for {superevent.eventid}: {e}"
+            #     )
+            #     continue
             try:
-                superevent.get_t90()
-                best_stats = getattr(superevent, "best_t90_stats", {}) or {}
-                czt_stats = best_stats.get("Z") or {}
-                veto_stats = best_stats.get("V") or {}
-                self.czt_t90 = czt_stats.get("t90", np.nan)
-                self.veto_t90 = veto_stats.get("t90", np.nan)
-            except Exception as e:
-                self.logger.error(
-                    f"Error in T90 calculation for {superevent.eventid}: {e}"
-                )
-                continue
 
+                superevent.get_t90()
+
+                best_stats = getattr(
+                    superevent,
+                    "best_t90_stats",
+                    {}
+                ) or {}
+
+                # =========================================
+                # UPDATED FOR POLIX + CZTI COMPATIBILITY
+                # Added by Hitesh
+                # =========================================
+
+                czt_stats = (
+                    best_stats.get("P")
+                    or best_stats.get("Z")
+                    or {}
+                )
+
+                veto_stats = (
+                    best_stats.get("V")
+                    or {}
+                )
+
+                self.czt_t90 = czt_stats.get(
+                    "t90",
+                    np.nan
+                )
+
+                self.veto_t90 = veto_stats.get(
+                    "t90",
+                    np.nan
+                )
+
+                self.logger.info(
+                    f"Loaded T90 values : "
+                    f"CZT={self.czt_t90}, "
+                    f"VETO={self.veto_t90}"
+                )
+
+            except Exception as e:
+
+                import traceback
+
+                self.logger.error(
+
+                    f"\nError in T90 calculation for "
+                    f"{superevent.eventid}: {e}\n"
+
+                )
+
+                traceback.print_exc()
+
+                continue    #added by Hitesh
+            ######
+            # try:
+
+            #     superevent.get_t90()
+
+            #     best_stats = getattr(
+            #         superevent,
+            #         "best_t90_stats",
+            #         {}
+            #     ) or {}
+
+            #     czt_stats = best_stats.get("Z") or {}
+
+            #     veto_stats = best_stats.get("V") or {}
+
+            #     self.czt_t90 = czt_stats.get(
+            #         "t90",
+            #         np.nan
+            #     )
+
+            #     self.veto_t90 = veto_stats.get(
+            #         "t90",
+            #         np.nan
+            #     )
+
+            # except Exception as e:
+
+            #     import traceback
+
+            #     self.logger.error(
+
+            #         f"\nError in T90 calculation for "
+            #         f"{superevent.eventid}: {e}\n"
+
+            #     )
+
+            #     traceback.print_exc()
+
+            #     continue    #added by Hitesh
             self.logger.info(
                 f"Time taken for t90 generation: {round(time.time()- ref, 2)}"
             )
@@ -232,11 +327,22 @@ Time to next SAA: {int(superevent.time_to_saa)} s""",
                 f"{self.orbit.result_dir}/events/{superevent.eventid}",
                 self.config["blind_candidate"],
             )
-            if superevent.coincidence != None:
-                cift_message(
-                    f"Coincidence: http://{self.config['IP_address']}:{self.config['port']}/inspect_external_event_{superevent.coincidence[:17]}",
-                    self.config["blind_candidate"],
+            # if superevent.coincidence != None:
+            #     cift_message(
+            #         f"Coincidence: http://{self.config['IP_address']}:{self.config['port']}/inspect_external_event_{superevent.coincidence[:17]}",
+            #         self.config["blind_candidate"],
+            #     )
+#by Hitesh
+            if superevent.coincidence is not None:
+
+                coincidence_id = str(
+                    superevent.coincidence
                 )
+
+                cift_message(
+                    f"Coincidence: http://{self.config['IP_address']}:{self.config['port']}/inspect_external_event_{coincidence_id[:17]}",
+                    self.config["blind_candidate"],
+                )            
             # ref = time.time()
             # superevent.astrosat_to_isot()
             # superevent.lcdata()

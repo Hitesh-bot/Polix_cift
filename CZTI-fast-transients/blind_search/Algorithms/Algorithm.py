@@ -34,7 +34,7 @@ class Algorithm:
         band_significance,
         det_quad,
         bad_quad,
-        peak_maps_sum_value 
+      #  peak_maps_sum_value 
     ) -> list:
         """
         Creates an event (i.e., structures all the event data into the database format)
