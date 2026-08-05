@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | CIFT</title>
+    <link href="{{ url_for('static',filename='bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static',filename='theme.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+        <div class="container">
+            <div class="navbar-header">
+                <a class="navbar-brand" href="{{url_for('home')}}">CIFT 2.0</a>
+            </div>
+            <div id="navbar" class="navbar-collapse collapse">
+                <ul class="nav navbar-nav">
+                    <li><a href="{{url_for('home')}}">Home</a></li>
+                    <li><a href="{{url_for('trighome')}}">Triggered Search</a></li>
+                    <li><a href="{{ url_for('orbit_tools') }}">Orbit Tools</a></li>
+                    <li><a href="{{ url_for('ext_trigger_scan') }}">Ext Trigger Scan</a></li>
+                    {% if 'email' in session %}
+                        <li class="active"><a href="{{ url_for('admin.admin_dashboard') }}">Welcome, {{ session['first_name'] }}</a></li>
+                        <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <button id="dark-mode-toggle">
+                <img id="dark-mode-icon" src="{{ url_for('static', filename='icons/moon.svg') }}" alt="Toggle Dark Mode">
+            </button>
+        </div>
+    </nav>
+
+    <h1 class="text-center">Admin Dashboard</h1>
+    <div class="container theme-showcase" role="main">
+        <div class="page-header">
+            <form method="GET" action="{{ url_for('admin.admin_dashboard') }}">
+                <div class="form-group">
+                    <label for="user_email">Select User:</label>
+                    <select id="user_email" name="user_email" class="form-control" onchange="this.form.submit()">
+                        <option value="">-- Select User --</option>
+                        {% for user in users %}
+                            <option value="{{ user[6] }}" {% if user[6] == selected_user %}selected{% endif %}>
+                                {{ user[1] }} {{ user[2] }} ({{ user[6] }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </form>
+        </div>
+        
+        {% if selected_user %}
+        <div class="panel panel-primary">
+            <div class="panel-heading">
+                <h3 class="panel-title">Logs for {{ selected_user }}</h3>
+            </div>
+            <div class="panel-body">
+                <h4>Database Access Logs</h4>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr class="info">
+                                <th>ID</th>
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                                <th>Table</th>
+                                <th>Query Type</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if access_logs[selected_user] %}
+                                {% for log in access_logs[selected_user] %}
+                                <tr>
+                                    <td>{{ log[0] }}</td>
+                                    <td>{{ log[1] }}</td>
+                                    <td>{{ log[2] }}</td>
+                                    <td>{{ log[4] }}</td>
+                                    <td>{{ log[5] }}</td>
+                                    <td><span class="label label-{{ 'success' if log[6] == 'success' else 'danger' }}">{{ log[6] }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center">No database access logs found</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

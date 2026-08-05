@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <style>
+        .scroll-table-container {
+            height: calc(105vh - 250px);
+            overflow-y: auto;
+        }
+        table thead th {
+            position: sticky;
+            top: 0;
+
+        }
+        th.sticky-col {
+            position: sticky;
+            left: 0;
+            top: 0;
+            z-index: 5;
+        }
+        td.sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 4;
+        }
+    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Superevents</title>
+    <link href="{{ url_for('static',filename='bootstrap5.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static',filename='theme.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome/css/fontawesome-free-7.0.1-web/css/all.min.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Modern Bootstrap 5 Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-lg">
+        <div class="container-fluid">
+            <!-- Brand -->
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{url_for('home')}}">
+                <span class="brand-icon me-2 fs-4">🚀</span>
+                <span class="brand-text">CIFT 2.0</span>
+            </a>
+
+            <!-- Mobile Toggle -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Navigation Content -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Navigation Links -->
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{url_for('home')}}">
+                            <i class="fas fa-home me-1"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{url_for('trighome')}}">
+                            <i class="fas fa-search me-1"></i>Triggered Search
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('orbit_tools') }}">
+                            <i class="fas fa-satellite me-1"></i>Orbit Tools
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('external_events.external_trigger_scan') }}">
+                            <i class="fas fa-satellite-dish me-1"></i>Ext Trigger Scan
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- User Actions -->
+                <ul class="navbar-nav">
+                    {% if 'email' in session %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" 
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle me-1 fs-5"></i>
+                                <span>{{ session['first_name'] }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('admin.admin_dashboard') }}">
+                                        <i class="fas fa-cog me-2"></i>Dashboard
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="fas fa-lock me-1"></i>Login
+                            </a>
+                        </li>
+                    {% endif %}
+                    <!-- Dark Mode Toggle -->
+                     <li class="nav-item">
+                        <button id="dark-mode-toggle" class="btn btn-outline-light btn-sm ms-2" 
+                                aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+                            <i id="dark-mode-icon" class="fas fa-moon"></i>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <div class="container mt-5" style="max-width: 98%;">
+        <div class="card">
+            <div class="card-header">
+                <h2>All Superevents in Database</h2>
+            </div>
+            <div class="card-body">
+                <div class="scroll-table-container table-responsive" style="overflow-x: auto;">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th class="sticky-col">Superevent ID</th>
+                                <th>Trigger Time</th>
+                                <th>Trigger Time (ISO)</th>
+                                <th>Num Events</th>
+                                <th>Orbit</th>
+                                <th>Orbit Path</th>
+                                <th>Tag</th>
+                                <th>Coincidences</th>
+                                <th>CZTI T90</th>
+                                <th>VETO T90</th>
+                                <th>CZTI T05</th>
+                                <th>CZTI T95</th>
+                                <th>CZTI Pre</th>
+                                <th>CZTI Post</th>
+                                <th>CZTI Total Counts</th>
+                                <th>CZTI Peak Rate</th>
+                                <th>CZTI Background Rate</th>
+                                <th>CZTI T90 Rejection Fraction</th>
+                                <th>CZTI Quadrants Used</th>
+                                <th>CZTI Time of Peak Rate</th>
+                                <th>Link to Products</th>
+                                <th>VETO T05</th>
+                                <th>VETO T95</th>
+                                <th>VETO Pre</th>
+                                <th>VETO Post</th>
+                                <th>VETO Total Counts</th>
+                                <th>VETO Peak Rate</th>
+                                <th>VETO Background Rate</th>
+                                <th>VETO T90 Rejection Fraction</th>
+                                <th>VETO Quadrants Used</th>
+                                <th>VETO Time of Peak Rate</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for se in superevents %}
+                            <tr>
+                                <td class="sticky-col">{{ se.super_eventid }}</td>
+                                <td>{{ se.triggertime }}</td>
+                                <td>{{ se.triggertime_isot }}</td>
+                                <td>{{ se.num_events }}</td>
+                                <td>{{ se.orbit }}</td>
+                                <td>{{ se.orbit_path }}</td>
+                                <td>{{ se.tag }}</td>
+                                <td>{{ se.coincidences }}</td>
+                                <td>{{ se.czt_t90 }}</td>
+                                <td>{{ se.veto_t90 }}</td>
+                                <td>{{ se.czt_t05 }}</td>
+                                <td>{{ se.czt_t95 }}</td>
+                                <td>{{ se.czt_pre }}</td>
+                                <td>{{ se.czt_post }}</td>
+                                <td>{{ se.czt_total_counts }}</td>
+                                <td>{{ se.czt_peak_rate }}</td>
+                                <td>{{ se.czt_background_rate }}</td>
+                                <td>{{ se.czt_t90_rejection_fraction }}</td>
+                                <td>{{ se.czt_quadrants_used }}</td>
+                                <td>{{ se.czt_time_of_peak_rate }}</td>
+                                <td>{{ se.link_to_products }}</td>
+                                <td>{{ se.veto_t05 }}</td>
+                                <td>{{ se.veto_t95 }}</td>
+                                <td>{{ se.veto_pre }}</td>
+                                <td>{{ se.veto_post }}</td>
+                                <td>{{ se.veto_total_counts }}</td>
+                                <td>{{ se.veto_peak_rate }}</td>
+                                <td>{{ se.veto_background_rate }}</td>
+                                <td>{{ se.veto_t90_rejection_fraction }}</td>
+                                <td>{{ se.veto_quadrants_used }}</td>
+                                <td>{{ se.veto_time_of_peak_rate }}</td>
+                                <td>{{ se.status }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static',filename='bootstrap5.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='darkmode.js') }}"></script>
+</body>
+</html>

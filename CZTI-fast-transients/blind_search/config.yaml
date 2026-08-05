@@ -127,7 +127,150 @@ veto_ebin: 10
 czt_eband: 3
 veto_eband: 0
 
-polix_energy:
-  emin: 8
-  emax: 30
+#################################################################################################
+# POLIX (XPoSat)
+#################################################################################################
+# Read only by the POLIX pipeline (polix/polix_trigger.py). Every key is
+# prefixed polix_, so nothing here is visible to CZTI or Veto, whose classes
+# read czt_* / veto_* and the unprefixed keys above.
+#
+# The POLIX values deliberately DIFFER from the unprefixed CZTI ones for
+# filterorder, bad_quad_frac_cutoff and bad_quad_dip_cutoff. They are given
+# their own prefixed keys here and mapped onto the generic names CIFT's
+# Lightcurve expects by polix_trigger.py, so the two instruments cannot
+# overwrite each other's tuning.
+
+# --- detrending -------------------------------------------------------------
+polix_filtertype: 'median'      # only 'median' and 'savgol' supported
+polix_filterorder: 3            # savgol only
+polix_filterwidth: 100          # SECONDS; converted to bins per timescale
+
+# --- bad-detector rejection around a trigger --------------------------------
+polix_bad_quad_frac_cutoff: 0.5
+polix_bad_quad_dip_cutoff: 5
+
+# --- search grid ------------------------------------------------------------
+# CIFT's czt_time_bins, adopted unchanged so both searches probe the same
+# timescales. POLIX needs no livetime correction; the grid is for comparability.
+polix_time_bins:
+  - 0.064
+  - 0.256
+  - 1.024
+  - 4.096
+  - 16.384
+
+# ONE band spanning the whole calibrated range. Sub-dividing 8-30 keV was
+# tried and abandoned: at 0.064 s a sub-band holds 0.3-0.8 counts/bin/detector
+# and its MAD collapses to zero, which makes SumThreshold flag indiscriminately.
+# See the note in polix/POLIXDetector.py before changing this.
+polix_energy_bands:
+  0: [ 8.0, 30.0 ]
+
+polix_cutoff: 2                 # of 5 light curves (CZTI uses 7 of 20)
+
+# --- energy selection -------------------------------------------------------
+# POLIX has no response matrix here, so energy maps to pulse height by linear
+# interpolation between these two anchors.
+polix_pha_min: 554              # = polix_emin
+polix_pha_max: 2077             # = polix_emax
+
+# --- spectrograms -----------------------------------------------------------
+polix_emin: 8
+polix_emax: 30
+polix_ebin: 1
+polix_eband: 0                  # NOTE: T90 chooses between czt_eband and
+                                # veto_eband and cannot read this yet; see
+                                # save_lc_files for the filename alias.
+
+# --- good time intervals ----------------------------------------------------
+polix_SAA_buffer_time: 100.0    # widen each SAA interval, both sides
+polix_split_min_time: 100.0     # discard good windows shorter than this
+polix_min_gap: 10.0             # photon-free stretch counted as a data gap
+
+# --- algorithms -------------------------------------------------------------
+# Which algorithms to run, and in what order. Remove a name to skip it.
+# Valid names: Nsigma, TopN, SumThreshold, Cumsum.
+#
+# CIFT has no equivalent setting -- OrbitHandler.py hardcodes its list -- so
+# this key is read only by polix_trigger.py and affects nothing on the CZTI
+# side.
+#
+# CAUTION: create_superevents discards a candidate whose events are ALL
+# Top-N, following CIFT's rule (Sharma et al. 2021: Top-N flags the N
+# brightest bins whether or not a transient is present). Running
+# [TopN] alone therefore yields zero candidates by construction.
+#
+# Measured recovery of injected bursts, as a guide to what each contributes:
+#   SumThreshold 97.8%   Nsigma 94.3%   TopN 41.7%   Cumsum 15.0%
+polix_algorithms:
+  - Nsigma
+  - TopN
+  - SumThreshold
+  - Cumsum
+
+# Write the per-algorithm diagnostic PDFs (CIFT's algo_plot_flag equivalent).
+# Setting this false roughly halves the search time and skips 70 PDFs per
+# algorithm; the injection-recovery tool sets it false internally.
+polix_algo_plot: true
+
+polix_Nsigma_N: 5
+polix_TopN_N: 5
+polix_Cumsum_far: 1.0
+polix_Cumsum_timespan: 4156.0
+polix_Cumsum_orbit_window: 5
+
+# --- candidates -------------------------------------------------------------
+# Events closer together than this are one candidate. CIFT uses 100 s for a
+# ~1 hr CZTI orbit, and POLIX now uses the same value.
+#
+# This was 5 s while POLIX searched a single unsplit 24 hr window with
+# unmasked data gaps, a configuration that produced ~6000 events and in which
+# 100 s merged bursts hours apart. Both causes are gone: a POLIX good window
+# is now 4200-5100 s, i.e. one satellite orbit, the same length CIFT chose
+# 100 s for.
+#
+# 5 s was also below the physical floor. A 16.384 s bin can place a trigger
+# ~8 s from the true burst time, so a burst detected at the coarsest
+# timescale can raise events more than 5 s apart and be split into several
+# weak-looking candidates. Measured on P01_0004_000002, 5 s split the
+# strongest burst into three candidates of 1, 90 and 1 events; 100 s
+# correctly returns a single candidate of 92.
+polix_superevent_group_time: 100
+polix_superevent_min_events: 1
+polix_superevent_min_coinc: 2
+
+# --- paths ------------------------------------------------------------------
+# THESE ARE THE ONLY KEYS THAT NEED EDITING WHEN MOVING TO ANOTHER MACHINE.
+#
+# The POLIX pipeline reads nothing outside this polix_ block, so the CZTI
+# paths at the top of this file (base_dir, data_products_path, interface_dir,
+# ...) are irrelevant to it and may point anywhere. They are only used by the
+# CZTI pipeline and the Flask interface.
+#
+# Absolute paths are used as given. Relative paths are resolved against
+# polix_data_dir (inputs) or polix_output_dir (outputs), so the pipeline can
+# be launched from any working directory.
+
+polix_data_dir:   '/home/growth/hitesh/POLIX/data'
+polix_output_dir: '/home/growth/hitesh/POLIX/results'
+
+# Default input files. Either may be overridden on the command line with
+# --file / --mkf; give a bare filename to have it looked up in polix_data_dir.
+polix_event_file: 'GaincorrUTeventsX01_PLX_P01_0004_000002.fits'
+polix_mkf_file:   'X01_PLX_P01_0004_000002_HK_L0_V1p1.mkf'
+
+# --- output -----------------------------------------------------------------
+# {orbit} is replaced by the observation's orbit label, giving each
+# observation its own product tree -- the equivalent of CIFT's
+# result_dir_format: '.../{obsid}/czti/orbit/{orbit}'.
+#
+# Keep the {orbit} placeholder when processing more than one observation.
+# Algorithm.run names its plots without the observation in the filename, so a
+# shared directory means each run overwrites the previous run's plots.
+polix_result_dir: '{orbit}'           # relative -> inside polix_output_dir
+
+# One database for the whole archive. Tables are created IF NOT EXISTS and
+# rows inserted with INSERT OR IGNORE, so observations accumulate and
+# re-processing one is idempotent.
+polix_db: 'polix.db'                  # relative -> inside polix_output_dir
 

@@ -1,8 +1,33 @@
 # polix/POLIXCandidateRanker.py
 
+import os
 import sqlite3
+
 import pandas as pd
 import numpy as np
+import yaml
+
+
+def default_db():
+    """
+    Database location from the shared config.yaml.
+
+    Resolved exactly as polix_trigger.py resolves it, so the ranker reads
+    the database the pipeline just wrote no matter which directory either
+    was launched from.
+    """
+
+    cfg = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "config.yaml"
+    )
+
+    with open(cfg, "r") as f:
+        y = yaml.safe_load(f)
+
+    out = os.path.abspath(y["polix_output_dir"])
+    db = y["polix_db"]
+
+    return db if os.path.isabs(db) else os.path.join(out, db)
 
 
 class POLIXCandidateRanker:
@@ -15,13 +40,13 @@ class POLIXCandidateRanker:
 
         self,
 
-        db="polix.db",
+        db=None,
 
         verbose=True
 
     ):
 
-        self.db = db
+        self.db = db or default_db()
 
         self.verbose = verbose
 
@@ -123,7 +148,7 @@ class POLIXCandidateRanker:
         # MAX SNR
         # =============================================
 
-        max_snr = event_df["snr"].max()
+        max_snr = event_df["total_significance"].max()
 
         if max_snr >= 7:
 
@@ -158,7 +183,7 @@ class POLIXCandidateRanker:
         try:
 
             coinc = int(
-                superevent_row["coinc"]
+                superevent_row["coincidences"]
             )
 
         except:
@@ -193,7 +218,7 @@ class POLIXCandidateRanker:
 
         all_quads = ""
 
-        for q in event_df["quads"]:
+        for q in event_df["det_quads"]:
 
             all_quads += str(q)
 
@@ -222,6 +247,70 @@ class POLIXCandidateRanker:
         score += quad_bonus
 
         # =============================================
+        # MULTI-ALGORITHM CONSENSUS
+        # =============================================
+
+        algorithms = set()
+
+        for eid in event_df["eventid"]:
+
+            if str(eid).startswith("EN"):
+
+                algorithms.add(
+                    "Nsigma"
+                )
+
+            elif str(eid).startswith("ET"):
+
+                algorithms.add(
+                    "TopN"
+                )
+
+            elif str(eid).startswith("EC"):
+
+                algorithms.add(
+                    "Cumsum"
+                )
+
+            elif str(eid).startswith("ES"):
+
+                algorithms.add(
+                    "SumThreshold"
+                )
+
+        n_algorithms = len(
+            algorithms
+        )
+
+        if n_algorithms >= 4:
+
+            score += 12
+
+            reasons.append(
+                "Detected by 4 algorithms"
+            )
+
+        elif n_algorithms == 3:
+
+            score += 10
+
+            reasons.append(
+                "Detected by 3 algorithms"
+            )
+
+        elif n_algorithms == 2:
+
+            score += 8
+
+            reasons.append(
+                "Multi-algorithm detection"
+            )
+
+        elif n_algorithms == 1:
+
+            score += 2
+
+        # =============================================
         # T90
         # =============================================
 
@@ -233,7 +322,9 @@ class POLIXCandidateRanker:
 
                 score += 5
 
-                reasons.append("Valid T90")
+                reasons.append(
+                    "Valid T90"
+                )
 
             else:
 
@@ -243,7 +334,9 @@ class POLIXCandidateRanker:
 
             score -= 5
 
-            reasons.append("No valid T90")
+            reasons.append(
+                "No valid T90"
+            )
 
         # =============================================
         # SAA DISTANCE
@@ -252,7 +345,9 @@ class POLIXCandidateRanker:
         try:
 
             tsaa = float(
-                superevent_row["time_since_saa"]
+                superevent_row[
+                    "time_since_saa"
+                ]
             )
 
             if tsaa > 1000:
@@ -263,13 +358,31 @@ class POLIXCandidateRanker:
 
                 score -= 4
 
-                reasons.append("Close to SAA")
+                reasons.append(
+                    "Close to SAA"
+                )
 
         except:
 
             pass
 
-        return score, reasons, max_snr
+        return (
+
+            score,
+
+            reasons,
+
+            max_snr,
+
+            n_algorithms,
+
+            ",".join(
+                sorted(
+                    list(algorithms)
+                )
+            )
+
+        )
 
     # =================================================
     # CLASSIFY
@@ -277,7 +390,11 @@ class POLIXCandidateRanker:
 
     def classify(self, score):
 
-        if score >= 18:
+        if score >= 24:
+
+            return "PLATINUM"
+
+        elif score >= 18:
 
             return "GOLD"
 
@@ -313,7 +430,14 @@ class POLIXCandidateRanker:
 
                 continue
 
-            score, reasons, max_snr = (
+            (
+                score,
+                reasons,
+                max_snr,
+                n_algorithms,
+                algorithms_used
+
+            ) = (
 
                 self.compute_score(
                     event_df,
@@ -322,7 +446,9 @@ class POLIXCandidateRanker:
 
             )
 
-            rank = self.classify(score)
+            rank = self.classify(
+                score
+            )
 
             row = {
 
@@ -337,19 +463,29 @@ class POLIXCandidateRanker:
                     2
                 ),
 
-                "coincidence": se["coinc"],
+                "coincidence": se["coincidences"],
 
                 "t90": se["czt_t90"],
 
-                "n_events": len(event_df),
+                "n_events": len(
+                    event_df
+                ),
 
-                "reasons": "; ".join(reasons)
+                "n_algorithms": n_algorithms,
+
+                "algorithms": algorithms_used,
+
+                "reasons": "; ".join(
+                    reasons
+                )
 
             }
 
             rows.append(row)
 
-        self.final_table = pd.DataFrame(rows)
+        self.final_table = pd.DataFrame(
+            rows
+        )
 
         self.final_table = (
 
@@ -363,7 +499,9 @@ class POLIXCandidateRanker:
 
             )
 
-            .reset_index(drop=True)
+            .reset_index(
+                drop=True
+            )
 
         )
 
@@ -377,7 +515,9 @@ class POLIXCandidateRanker:
 
         print("="*70)
 
-        print("POLIX FINAL CANDIDATE RANKING")
+        print(
+            "POLIX FINAL CANDIDATE RANKING"
+        )
 
         print("="*70)
 
@@ -403,31 +543,39 @@ class POLIXCandidateRanker:
             print("-"*70)
 
             print(
-                f"Rank        : {row['rank']}"
+                f"Rank            : {row['rank']}"
             )
 
             print(
-                f"Score       : {row['score']}"
+                f"Score           : {row['score']}"
             )
 
             print(
-                f"Max SNR     : {row['max_snr']}"
+                f"Max SNR         : {row['max_snr']}"
             )
 
             print(
-                f"Coincidence : {row['coincidence']}"
+                f"Coincidence     : {row['coincidence']}"
             )
 
             print(
-                f"T90         : {row['t90']}"
+                f"T90             : {row['t90']}"
             )
 
             print(
-                f"N Events    : {row['n_events']}"
+                f"N Events        : {row['n_events']}"
             )
 
             print(
-                f"Reasons     : {row['reasons']}"
+                f"N Algorithms    : {row['n_algorithms']}"
+            )
+
+            print(
+                f"Algorithms Used : {row['algorithms']}"
+            )
+
+            print(
+                f"Reasons         : {row['reasons']}"
             )
 
             print()
@@ -440,9 +588,14 @@ class POLIXCandidateRanker:
 
         self,
 
-        outfile="POLIX_ranked_candidates.csv"
+        outfile=None
 
     ):
+
+        if outfile is None:
+            outfile = os.path.join(
+                os.path.dirname(self.db), "POLIX_ranked_candidates.csv"
+            )
 
         self.final_table.to_csv(
 
@@ -481,10 +634,6 @@ class POLIXCandidateRanker:
 
 if __name__ == "__main__":
 
-    ranker = POLIXCandidateRanker(
-
-        db="polix.db"
-
-    )
+    ranker = POLIXCandidateRanker()
 
     ranker.run()

@@ -1,0 +1,144 @@
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-list me-2"></i>GCN Draft Generation
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="d-flex justify-content-center">
+            <button id="show-gcn-form" class="btn btn-primary mb-3" type="button">
+                <i class="fas fa-play me-1"></i> Generate GCN
+            </button>
+        </div>
+        <div id="gcn-form-container" class="d-flex justify-content-center"></div>
+    </div>
+    <div id="gcn-draft-section" class="mt-4" style="display:none;">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Generated GCN Draft</h5>
+            </div>
+            <div class="card-body">
+                <pre id="gcn-draft-content"
+                    style="white-space: pre-wrap; background: var(--section-bg); padding: 15px; border-radius: 5px; color: var(--text-color);"></pre>
+                <div class="btn-container mt-3">
+                    <button id="download-gcn-main" class="btn btn-secondary">
+                        <i class="fas fa-download me-1"></i>Download GCN
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let formVisible = false;
+    
+    document.getElementById('show-gcn-form').addEventListener('click', function () {
+        const button = this;
+        const container = document.getElementById('gcn-form-container');
+        
+        if (!formVisible) {
+            // Show the form
+            const supereventId = "{{ superevent_id }}";
+            container.innerHTML = '<div class="text-center"><div class="spinner-border"></div> Loading GCN form...</div>';
+            
+            fetch(`/get_t90_results/${supereventId}`)
+                .then(response => response.text())
+                .then(html => {
+                    container.innerHTML = html;
+                    
+                    // Update button to "Hide Form"
+                    button.innerHTML = '<i class="fas fa-times me-1"></i> Hide Form';
+                    button.classList.remove('btn-primary');
+                    button.classList.add('btn-secondary');
+                    formVisible = true;
+
+                    // Execute any script tags in the loaded HTML
+                    const scripts = container.querySelectorAll('script');
+                    scripts.forEach(script => {
+                        const newScript = document.createElement('script');
+                        if (script.src) {
+                            newScript.src = script.src;
+                        } else {
+                            newScript.textContent = script.textContent;
+                        }
+                        document.head.appendChild(newScript);
+                    });
+
+                    // Initialize T90 toggle functionality after form is loaded
+                    setTimeout(function () {
+                        if (typeof window.initializeAllFormFunctionality === 'function') {
+                            console.log('Calling initializeAllFormFunctionality after script execution');
+                            window.initializeAllFormFunctionality();
+                        } else if (typeof window.initializeT90Toggle === 'function') {
+                            console.log('Calling initializeT90Toggle after script execution');
+                            window.initializeT90Toggle();
+                        } else {
+                            console.error('No initialization functions found after script execution');
+                        }
+                    }, 100);
+
+                // Attach GCN result handler to the form inside the loaded HTML
+                const gcnForm = container.querySelector('#gcn-form');
+                if (gcnForm) {
+                    gcnForm.addEventListener('submit', function (e) {
+                        e.preventDefault();
+                        document.getElementById('gcn-draft-section').style.display = 'none';
+                        var formData = new FormData(gcnForm);
+                        fetch('/generate_gcn', {
+                            method: 'POST',
+                            body: formData
+                        })
+                            .then(response => {
+                                console.log('Response status:', response.status);
+                                console.log('Response headers:', response.headers);
+                                if (!response.ok) {
+                                    throw new Error(`HTTP error! status: ${response.status}`);
+                                }
+                                return response.json();
+                            })
+                            .then(data => {
+                                console.log('GCN Generation Response:', data);
+                                if (data.success && data.gcn_content) {
+                                    document.getElementById('gcn-draft-content').textContent = data.gcn_content;
+                                    document.getElementById('gcn-draft-section').style.display = 'block';
+                                    // Download button
+                                    document.getElementById('download-gcn-main').onclick = function () {
+                                        var grbName = formData.get('grb_name');
+                                        window.location.href = '/download_gcn/' + encodeURIComponent(grbName);
+                                    };
+                                } else {
+                                    console.error('GCN Generation Error:', data);
+                                    alert('Error generating GCN: ' + (data.error || 'Unknown error'));
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Fetch Error:', error);
+                                alert('An error occurred while generating the GCN. Error: ' + error.message + '. Please check the console for details.');
+                            });
+                    });
+                }
+            })
+            .catch(err => {
+                container.innerHTML = '<div class="alert alert-danger">Failed to load GCN form.</div>';
+                // Reset button on error
+                button.innerHTML = '<i class="fas fa-play me-1"></i> Generate GCN';
+                button.classList.remove('btn-secondary');
+                button.classList.add('btn-primary');
+                formVisible = false;
+            });
+        } else {
+            // Hide the form
+            container.innerHTML = '';
+            
+            // Update button back to "Generate GCN"
+            button.innerHTML = '<i class="fas fa-play me-1"></i> Generate GCN';
+            button.classList.remove('btn-secondary');
+            button.classList.add('btn-primary');
+            formVisible = false;
+            
+            // Also hide the GCN draft section if visible
+            document.getElementById('gcn-draft-section').style.display = 'none';
+        }
+    });
+</script>

@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>CIFT | Inspection Page</title>
+
+    <!-- Bootstrap core CSS -->
+    <link href="{{ url_for('static', filename='bootstrap5.min.css') }}" rel="stylesheet">
+
+
+ 
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+        <div class="container">
+            <div class="navbar-header">
+                <a class="navbar-brand" href="{{ url_for('home') }}">CIFT 2.0</a>
+            </div>
+            <div id="navbar" class="navbar-collapse collapse">
+                <ul class="nav navbar-nav">
+                    <li class="active"><a>Inspection</a></li>
+                    <li><a href="{{ url_for('home') }}">Home</a></li>
+                    <li><a href="{{ url_for('trighome') }}">Triggered Search</a></li>
+                    <li><a href="{{ url_for('orbit_tools') }}">Orbit Tools</a></li>
+                    <li><a href="{{ url_for('ext_trigger_scan') }}">Ext Trigger Scan</a></li>
+                    {% if 'email' in session %}
+                    <li><a href="{{ url_for('admin.admin_dashboard') }}">Welcome, {{ session['first_name'] }}</a></li>
+                    <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
+                    {% else %}
+                    <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <button id="dark-mode-toggle">
+                <img id="dark-mode-icon" src="{{ url_for('static', filename='icons/moon.svg') }}"
+                    alt="Toggle Dark Mode">
+            </button>
+            <script src="{{ url_for('static', filename='darkmode.js') }}"></script>
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flashes">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <h2>Superevent Inspection for {{superevent_id}}</h2>
+    <div class="container">
+        <form method="post" id="category-form">
+            <input type="hidden" name="superevent_id" value="{{ superevent_id }}">
+            <div class="form-inline d-flex align-items-center ">
+                <label for="tag">Current Category:
+                    <!-- <strong id="current-category">{{ current_category if current_category else 'Not
+                        classified'}}</strong> -->
+                </label>
+                <select name="tag" id="tag" class="form-control">
+                    <option value="None">-- No Category --</option>
+                    <option value="Discarded" {% if current_category=='Discarded' %}selected{% endif %}>Discarded
+                    </option>
+                    <option value="Known" {% if current_category=='Known' %}selected{% endif %}>Known</option>
+                    <option value="Ambiguous" {% if current_category=='Ambiguous' %}selected{% endif %}>Ambiguous
+                    </option>
+                    <option value="Unknown" {% if current_category=='Unknown' %}selected{% endif %}>Unknown</option>
+                    <option value="Special" {% if current_category=='Special' %}selected{% endif %}>Special</option>
+                    <option value="Fluorescence" {% if current_category=='Fluorescence' %}selected{% endif %}>
+                        Fluorescence</option>
+                    <option value="SAA_Tentacle" {% if current_category=='SAA_Tentacle' %}selected{% endif %}>
+                        SAA_Tentacle</option>
+                    <option value="Discovery" {% if current_category=='Discovery' %}selected{% endif %}>Discovery
+                    </option>
+                    <option value="Code_Bug" {% if current_category=='Code_Bug' %}selected{% endif %}>Code_Bug
+                    </option>
+                    <option value="Solar_Flare" {% if current_category=='Solar_Flare' %}selected{% endif %}>
+                        Solar_Flare</option>
+                </select>
+                <button type="submit" name="action" value="update_category" class="btn btn-primary">
+                    Update
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $('#category-form').on('submit', function (e) {
+                e.preventDefault();
+
+                $.ajax({
+                    type: 'POST',
+                    url: '/update_category',
+                    data: $(this).serialize(),
+                    success: function (response) {
+                        if (response.status === 'success') {
+                            // Update the displayed category
+                            $('#current-category').text(response.new_category);
+
+                            // Show success message
+                            $('.flashes').html(`
+                            <div class="alert alert-success">
+                                Category updated to: ${response.new_category}
+                            </div>
+                        `);
+                        } else {
+                            // Show error message
+                            $('.flashes').html(`
+                            <div class="alert alert-danger">
+                                Failed to update category
+                            </div>
+                        `);
+                        }
+                    },
+                    error: function () {
+                        $('.flashes').html(`
+                        <div class="alert alert-danger">
+                            Error connecting to server
+                        </div>
+                    `);
+                    }
+                });
+            });
+        });
+    </script>
+
+
+
+    <h3>Meta Data</h3>
+    <div>
+        <table class="table table-bordered">
+            <tr>
+                <th>OBSNAME</th>
+                <th>OBSID</th>
+                <th>Observer</th>
+                <th>Object</th>
+                <th>RA_pt</th>
+                <th>Dec_pt</th>
+                <th>Start Time</th>
+                <th>Exposure Time</th>
+                <th>End Time</th>
+                <th>Direct Link</th>
+            </tr>
+            <tr>
+                <td>{{ orbit_info.obsname }}</td>
+                <td>{{ orbit_info.obsid }}</td>
+                <td>{{ orbit_info.observer }}</td>
+                <td>{{ orbit_info.obj }}</td>
+                <td>{{ orbit_info.ra }}</td>
+                <td>{{ orbit_info.dec }}</td>
+                <td>{{ orbit_info.exptime }}</td>
+                <td>{{ orbit_info.tstart }}</td>
+                <td>{{ orbit_info.tend }}</td>
+                <td>
+                    <a href="{{ dqr_link }}" target="_blank" class="btn btn-sm btn-primary">
+                        View dqr
+                    </a>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+
+    <h3>CZT Events</h3>
+    <table class="table table-bordered table-hover">
+        <thead class="thead-light">
+            <tr>
+                <th>Event Name</th>
+                <th>Bin Size</th>
+                <th>Algorithm</th>
+                <th>Band No</th>
+                <th>Significance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if czt_results_table %}
+            {% for row in czt_results_table %}
+            <tr>
+                <td>{% if row.show_full_row %}{{ row.event_name }}{% endif %}</td>
+                <td>{% if row.show_full_row %}{{ row.bin_size }}{% endif %}</td>
+                <td>{% if row.show_full_row %}{{ row.algorithm }}{% endif %}</td>
+                <td>{{ row.band_no }}</td>
+                <td>{{ row.significance }}</td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="5" class="text-muted">No event detection in CZT.</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+    </table>
+
+
+    <h3>Veto Events</h3>
+    <table class="table table-bordered table-hover">
+        <thead class="thead-light">
+            <tr>
+                <th>Event Name</th>
+                <th>Bin Size</th>
+                <th>Algorithm</th>
+                <th>Significance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if veto_results_table %}
+            {% for row in veto_results_table %}
+            <tr>
+                <td>{{ row.event_name }}</td>
+                <td>{{ row.bin_size }}</td>
+                <td>{{ row.algorithm }}</td>
+                <td>{{ row.significance }}</td>
+            </tr>
+            {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="5" class="text-muted">No event detection in Veto.</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+
+    <div class="container">
+        <!-- Super Event Section -->
+        {% if matched_files %}
+        <div class="file-list">
+            {% for png, pdf in matched_files %}
+            <div class="file-item">
+                <img src="{{ url_for('serve_file', superevent_id=superevent_id, filename=png) }}"
+                    alt="Super Event Image">
+                {% if pdf %}
+                <p><a href="{{ url_for('serve_file', superevent_id=superevent_id, filename=pdf) }}" target="_blank">View
+                        PDF</a></p>
+                {% else %}
+                <p>No matching PDF found</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p>No files found for this event.</p>
+        {% endif %}
+    </div>
+
+    <h3>Lightcurve Plot</h3>
+    <div>
+        <form method="POST" id="lightcurve-form">
+            <input type="hidden" name="superevent_id" value="{{ superevent_id }}">
+            <div class="form-inline d-flex align-items-center">
+                <label for="detector">Select Detector:</label>
+                <select class="form-control" id="detector" name="detector" required>
+                    <option value="CZT">CZTI</option>
+                    <option value="VETO">Veto</option>
+                </select>
+                <label for="bin_size">Bin Size:</label>
+                <select name="bin_size" id="bin_size" class="form-control" required>
+                    <!-- Options populated by JS -->
+                </select>
+                <label for="energy_band">Energy Band:</label>
+                <select name="energy_band" id="energy_band" class="form-control" required>
+                    <!-- Options populated by JS -->
+                </select>
+                <label>Select Quadrants:</label>
+                {% for q in range(4) %}
+                <label class="checkbox-inline">
+                    <input type="checkbox" name="quadrant" value="{{ q }}" checked> Q{{ q }}
+                </label>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Plot</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="plot-container" style="width: 100%; height: 500px;"></div>
+
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+    <script>
+        // Config object passed from the backend
+        const config = {
+            czt_time_bins: {{ config['czt_time_bins']| tojson }},
+        veto_time_bins: { { config['veto_time_bins'] | tojson } },
+        czt_energy_bands: { { config['czt_energy_bands'] | tojson } },
+        veto_energy_bands: { { config['veto_energy_bands'] | tojson } }
+        };
+
+        function updateBinSizes() {
+            const detector = document.getElementById('detector').value;
+            const binSelect = document.getElementById('bin_size');
+            binSelect.innerHTML = '';
+            const bins = detector === 'CZT' ? config.czt_time_bins : config.veto_time_bins;
+            bins.forEach(bin => {
+                let opt = document.createElement('option');
+                opt.value = bin;
+                opt.text = bin;
+                binSelect.appendChild(opt);
+            });
+        }
+
+        function updateEnergyBands() {
+            const detector = document.getElementById('detector').value;
+            const bandSelect = document.getElementById('energy_band');
+            bandSelect.innerHTML = '';
+            const bands = detector === 'CZT' ? config.czt_energy_bands : config.veto_energy_bands;
+            Object.entries(bands).forEach(([key, range]) => {
+                let opt = document.createElement('option');
+                opt.value = key;
+                opt.text = `[${range[0]}, ${range[1]}]`;
+                bandSelect.appendChild(opt);
+            });
+        }
+
+        document.getElementById('detector').addEventListener('change', () => {
+            updateBinSizes();
+            updateEnergyBands();
+        });
+
+        // Initialize dropdowns on page load
+        updateBinSizes();
+        updateEnergyBands();
+
+        // Replace existing script with this unified version
+        document.getElementById('lightcurve-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const selectedQuadrants = Array.from(
+                document.querySelectorAll('input[name="quadrant"]:checked')
+            ).map(cb => cb.value);
+
+            if (selectedQuadrants.length === 0) {
+                alert("Please select at least one quadrant.");
+                return;
+            }
+
+            const formData = new FormData(this);
+            formData.delete('quadrant');
+            selectedQuadrants.forEach(q => formData.append('quadrant', q));
+
+            fetch(this.action, {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert(data.error);
+                    } else {
+                        Plotly.newPlot('plot-container', data.data, data.layout);
+                    }
+                })
+                .catch(err => {
+                    console.error("Error:", err);
+                    alert("Error generating plot");
+                });
+        });
+    </script>
+
+
+
+    <h3>T90 Analysis Results</h3>
+    <div class="container">
+        <table class="table table-bordered table-hover">
+            <thead class="thead-light">
+                <tr>
+                    <th>Detector</th>
+                    <th>Quad Used</th>
+                    <th>T90 (s)</th>
+                    <th>Rejected Ratio</th>
+                    <th>Time Binning (s)</th>
+                    <th>Time of Peak</th>
+                    <th>BG Rate</th>
+                    <th>Peak Rate</th>
+                    <th>Total Counts</th>
+                    <th>View PDF</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for result in t90_results %}
+                <tr>
+                    <td>{{ result.detector }}</td>
+                    <td>{{ result.quad_used|default('N/A') }}</td>
+                    <td>
+                        {{ result.t90.value|default('N/A') }}
+                        {% if result.t90.error_plus and result.t90.error_minus %}
+                        (+{{ result.t90.error_plus }}, -{{ result.t90.error_minus }})
+                        {% endif %}
+                    </td>
+                    <td>{{ result.rejected_ratio|default('N/A') }}%</td>
+                    <td>{{ result.bin_size }}</td>
+                    <td>{{ result.peak_time.value|default('N/A') }}</td>
+                    <td>
+                        {{ result.bg_rate|default('N/A') }}
+                        {% if result.bg_rate %}
+                        counts/s
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ result.peak_rate|default('N/A') }}
+                        {% if result.peak_rate %}
+                        counts/s
+                        {% endif %}
+                    </td>
+                    <td>{{ result.total_counts|default('N/A') }}</td>
+                    <td>
+                        {% if result.pdf_exists %}
+                        <a href="{{ url_for('serve_file_t90', superevent_id=superevent_id, filename=result.pdf_filename) }}"
+                            target="_blank" class="btn btn-sm btn-primary">
+                            View PDF
+                        </a>
+                        {% else %}
+                        <span class="text-muted">Not available</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="text-muted">No T90 results found</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+
+    <div class="container">
+        <button id="show-t90-btn" class="btn btn-primary show-t90-btn">
+            Show T90 Analysis Options
+        </button>
+    </div>
+
+    <!-- Mannual T90 calculation form -->
+    <div class="container" id="t90-form-container" style="display: none;">
+
+        <form method="POST" id="t90-form" class="mb-4">
+            <!-- T90 Analysis Section -->
+            <div class="section">
+                <h3>T90 Analysis</h3>
+
+                <label for="tbin">Time Bin (tbin):</label>
+                <input type="text" id="tbin" name="tbin" class="form-control" required>
+
+                <label for="interval">Interval (number of bins):</label>
+                <input type="number" id="interval" name="interval" class="form-control" required>
+
+                <label>Use only these quads (optional):</label>
+                <div>
+                    <label><input type="checkbox" name="use_quads" value="0"> Quad 0</label>
+                    <label><input type="checkbox" name="use_quads" value="1"> Quad 1</label>
+                    <label><input type="checkbox" name="use_quads" value="2"> Quad 2</label>
+                    <label><input type="checkbox" name="use_quads" value="3"> Quad 3</label>
+                </div>
+
+                <label>Exclude these quads (optional):</label>
+                <div>
+                    <label><input type="checkbox" name="exclude_quads" value="0"> Quad 0</label>
+                    <label><input type="checkbox" name="exclude_quads" value="1"> Quad 1</label>
+                    <label><input type="checkbox" name="exclude_quads" value="2"> Quad 2</label>
+                    <label><input type="checkbox" name="exclude_quads" value="3"> Quad 3</label>
+                </div>
+
+                <input type="checkbox" id="veto" name="veto" class="form-check-input">
+                <label for="veto" class="form-check-label">Use VETO lc</label>
+
+                <input type="hidden" name="tstart" id="tstart">
+                <input type="hidden" name="tstop" id="tstop">
+
+                <button id="run-analysis-btn" type="submit" name="action" value="run_t90" class="btn btn-primary mt-2">
+                    Run Analysis
+                    <span id="spinner" class="spinner-border spinner-border-sm ms-2" style="display: none;"
+                        role="status" aria-hidden="true"></span>
+                </button>
+
+            </div>
+        </form>
+
+        <script>
+            const plotData = {{ plot_json | safe }};
+
+            Plotly.newPlot('plot-container', plotData.data, plotData.layout);
+
+            let tstart = null;
+            let tstop = null;
+
+            document.getElementById('plot-container').on('plotly_selected', function (eventData) {
+                if (eventData && eventData.range && eventData.range.x) {
+                    tstart = eventData.range.x[0];
+                    tstop = eventData.range.x[1];
+
+                    document.getElementById('tstart').value = tstart.toFixed(3);
+                    document.getElementById('tstop').value = tstop.toFixed(3);
+
+                    console.log(`Selected interval: ${tstart} - ${tstop}`);
+                }
+            });
+        </script>
+
+
+    </div>
+
+
+    <script>
+        document.getElementById('show-t90-btn').addEventListener('click', function () {
+            const formContainer = document.getElementById('t90-form-container');
+            formContainer.style.display = formContainer.style.display === 'none' ? 'block' : 'none';
+            this.textContent = formContainer.style.display === 'none'
+                ? 'Run T90 Analysis Mannually'
+                : 'Hide T90 Analysis Options';
+        });
+
+        document.getElementById('t90-form').addEventListener('submit', function (e) {
+            const action = e.target.querySelector('button[name="action"]').value;
+            if (action === 'run_t90') {
+                // Show the spinner beside the button
+                document.getElementById('spinner').style.display = 'inline-block';
+            }
+        });
+
+    </script>
+
+
+
+    <div class="container">
+        <!-- T90 Results Section -->
+        {% if t90_result %}
+        <div class="t90-results form-section">
+            <h3>T90 Analysis Results</h3>
+            {% if t90_result.output %}
+            <pre>{{ t90_result.output }}</pre>
+            {% endif %}
+            {% if t90_result.error %}
+            <div class="alert alert-danger">
+                <strong>Errors:</strong>
+                <pre>{{ t90_result.error }}</pre>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div id="calculating-status" class="t90-results form-section" style="display: none;">
+            <h3>T90 Analysis Results</h3>
+            <div class="calculating-text">
+                Calculating<span class="dots">...</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        document.getElementById('t90-form').addEventListener('submit', function (e) {
+            document.getElementById('calculating-status').style.display = 'block';
+        });
+    </script>
+
+
+    <div class="container">
+        <button id="creategcn-btn" class="btn btn-primary creategcn-btn" style="margin-top: 30px;">
+            Show GCN form
+        </button>
+    </div>
+
+    <!-- GCN Modal -->
+    <div class="container" id="GCN-form-container" style="display: none;">
+        <div class="section">
+
+            <form id="gcn-form" method="POST" class="mb-4">
+                <div class="form-section">
+                    <label for="grb_name">GRB Name:</label>
+                    <input type="text" id="grb_name" name="grb_name" class="form-control" required>
+
+                    <label for="instrument_detected">Which instrument detected?</label>
+                    <select id="instrument_detected" name="instrument_detected" class="form-control" required>
+                        <option value="1">CZTI</option>
+                        <option value="2">Veto</option>
+                        <option value="3">Both</option>
+                    </select>
+
+                    <label for="t90_instrument">Which instrument used for T90 calculation?</label>
+                    <select id="t90_instrument" name="t90_instrument" class="form-control">
+                        <option value="1">CZTI</option>
+                        <option value="2">Veto</option>
+                        <option value="3">Both</option>
+                    </select>
+
+                    <label for="ml_pipeline">Did the ML pipeline trigger this GRB?</label>
+                    <select id="ml_pipeline" name="ml_pipeline" class="form-control" required>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                    </select>
+
+                    <label for="grb_coinsidence">How many instruments reported this GRB?</label>
+                    <input type="number" id="grb_coinsidence" name="grb_coinsidence" class="form-control" min="0"
+                        required>
+
+                    <label for="notice_type">What kind of notice reported this GRB?</label>
+                    <select id="notice_type" name="notice_type" class="form-control">
+                        <option value="0">GCN</option>
+                        <option value="1">Trigger</option>
+                    </select>
+
+                    <div id="instrument-details-container"></div>
+
+                    <label for="grb_peaks">Is there multiple peak in the lightcurve?</label>
+                    <select id="grb_peaks" name="grb_peaks" class="form-control" required>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                    </select>
+
+                    <label for="grb_comptons">Enter the compton counts</label>
+                    <input type="number" id="grb_comptons" name="grb_comptons" class="form-control" required>
+
+                    <label for="grb_characteristics">GRB Characteristics:</label>
+                    <select id="grb_characteristics" name="grb_characteristics" class="form-control" required>
+                        <option value="">-- Select Characteristics --</option>
+                        <option value="short">Short</option>
+                        <option value="long">Long</option>
+                        <option value="bright">Bright</option>
+                        <option value="faint">Faint</option>
+                    </select>
+
+                    <button type="submit" name="action" value="generate_gcn" class="btn btn-primary">
+                        Submit GCN Details
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Section for displaying GCN draft output -->
+    <div class="container" id="gcn-result" style="display: none;">
+        <h4>GCN Draft Output</h4>
+        <pre id="gcn-output"></pre>
+        <button id="download-gcn" class="btn btn-success mt-2" style="display: none;">
+            Download GCN Draft
+        </button>
+    </div>
+
+    <script>
+        // Toggle form visibility
+        document.getElementById('creategcn-btn').addEventListener('click', function () {
+            const formContainer = document.getElementById('GCN-form-container');
+            const isHidden = formContainer.style.display === 'none';
+
+            formContainer.style.display = isHidden ? 'block' : 'none';
+            this.textContent = isHidden ? 'Hide GCN form' : 'Show GCN form';
+
+            // Clear results when hiding
+            if (!isHidden) {
+                document.getElementById('gcn-result').style.display = 'none';
+            }
+        });
+
+        // Handle instrument details based on coincidence count
+        document.getElementById('grb_coinsidence').addEventListener('input', updateInstrumentDetails);
+        document.getElementById('notice_type').addEventListener('change', updateInstrumentDetails);
+
+        function updateInstrumentDetails() {
+            var count = parseInt(document.getElementById('grb_coinsidence').value) || 0;
+            var noticeType = document.getElementById('notice_type').value;
+            var detailsContainer = document.getElementById('instrument-details-container');
+
+            detailsContainer.innerHTML = ''; // Clear previous fields
+
+            if (count > 0) {
+                for (var i = 0; i < count; i++) {
+                    var div = document.createElement('div');
+                    div.className = 'form-group mt-2';
+
+                    var label = document.createElement('label');
+                    label.textContent = 'Enter details for instrument ' + (i + 1) + ':';
+
+                    var input = document.createElement('input');
+                    input.type = 'text';
+                    input.name = 'instrument_detail_' + (i + 1);
+                    input.className = 'form-control instrument-detail';
+                    input.required = true;
+
+                    // Set placeholder based on notice type
+                    input.placeholder = noticeType === '0'
+                        ? 'e.g., Fermi, J. Smith, 12345'
+                        : 'e.g., Fermi, 67890';
+
+                    div.appendChild(label);
+                    div.appendChild(input);
+                    detailsContainer.appendChild(div);
+                }
+            }
+        }
+
+        // Form submission (using Fetch API instead of jQuery)
+        document.getElementById('gcn-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const resultContainer = document.getElementById('gcn-result');
+            const outputElement = document.getElementById('gcn-output');
+            const downloadButton = document.getElementById('download-gcn');
+
+            fetch('/generate_gcn', {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        outputElement.textContent = data.draft;
+                        resultContainer.style.display = 'block';
+                        // Show download button and set up click handler
+                        downloadButton.style.display = 'block';
+                        downloadButton.onclick = () => {
+                            window.location.href = `/download_gcn/${formData.get('grb_name')}`;
+                        };
+                        // Scroll to result
+                        resultContainer.scrollIntoView({ behavior: 'smooth' });
+                    } else {
+                        alert("Error: " + (data.error || 'Unknown error'));
+                    }
+                })
+                .catch(error => {
+                    alert("Error connecting to server: " + error);
+                });
+        });
+    </script>
+
+
+
+</body>
+
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIFT | Login</title>
+    <link href="{{ url_for('static', filename='bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='theme.css') }}" rel="stylesheet">
+    <style>
+    .login-container .form-group {
+        display: flex;               /* put label and input on same row */
+        align-items: center;         /* vertically center */
+        margin-bottom: 1rem;
+    }
+
+    .login-container .form-group label {
+        width: 100px;                /* fixed width so labels align neatly */
+        font-weight: 500;
+        text-align: left;            /* left-align text */
+    }
+
+    .login-container .form-group input {
+        flex: 1;                     /* input takes remaining space */
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 16px;
+    }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+        <div class="container">
+            <div class="navbar-header">
+                <a class="navbar-brand" href="{{ url_for('home') }}">CIFT 2.0</a>
+            </div>
+            <div id="navbar" class="navbar-collapse collapse">
+                <ul class="nav navbar-nav">
+                    <li><a href="{{ url_for('home') }}">Home</a></li>
+                    <li><a href="{{ url_for('auth.register') }}">Register</a></li>
+                </ul>
+            </div>
+            <!-- Dark Mode Toggle -->
+            <button id="dark-mode-toggle">
+                <img id="dark-mode-icon" src="{{ url_for('static', filename='icons/moon.svg') }}" alt="Toggle Dark Mode">
+            </button>
+        </div>
+    </nav>
+
+    <!-- Login Box -->
+    <div class="login-container">
+        <div class="login-box">
+            <h2>Login</h2>
+            <form method="POST">
+                {% with messages = get_flashed_messages(with_categories=True) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" name="password" required>
+                </div>
+                <button type="submit" class="btn">Login</button>
+            </form>
+            <p class="register-link">Don't have an account? <a href="{{ url_for('auth.register') }}">Register here</a></p>
+            <p class="register-link"><a href="{{ url_for('auth.forgot_password') }}">Forgot Password?</a></p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='darkmode.js') }}"></script>
+</body>
+</html>

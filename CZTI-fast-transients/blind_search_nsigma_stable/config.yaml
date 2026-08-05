@@ -1,0 +1,133 @@
+
+#################################################################################################
+# Interface-specific paths
+#################################################################################################
+base_dir: '/home/hitesh/CIFT/CZTI-fast-transients/blind_search'
+auth_db_path: '/home/hitesh/CIFT/CZTI-fast-transients/blind_search/interface/login_reg_database'
+# event_db_path: '/home/sandy/Desktop/flask/CZTI-fast-transients/blind_search/interface/data/data_base.db'
+# external_coinsidence_database_path: '/home/sandy/Desktop/flask/CZTI-fast-transients/blind_search/interface/data/triggered_events.db'
+event_db_path: '/home/hitesh/CIFT/data_base.db'
+external_coinsidence_database_path: '/home/hitesh/CIFT/all_gcn_kafka_alerts.db'
+data_products_path: '/home/hitesh/CIFT/data/local_level2'
+external_triggers_products_path: '/home/hitesh/CIFT/triggered_events.db'
+orbit_info_path: '/home/hitesh/CIFT/orbitinfo.csv'
+IP_address: "10.112.106.40"
+port: 5353
+#################################################################################################
+
+
+db: '/home/hitesh/CIFT/data_base.db'
+triggered_db: '/home/hitesh/CIFT/triggered_events.db'
+
+code_directory: '/home/hitesh/CIFT/CZTI-fast-transients/blind_search/'
+working_dir: '/home/hitesh/CIFT'
+
+orbitinfo: '/home/hitesh/CIFT/orbitinfo.csv'
+mkf_threshold_file: '/home/hitesh/CIFT/CZTI-fast-transients/mkfThresholds_transients.txt'
+
+interface_dir: '/home/hitesh/CIFT/data/'
+data_dir_format: '/mnt/nas3_czti/czti_data/level2/{}/czti/orbit/{}'
+result_dir_format: '/home/hitesh/CIFT/data/local_level2/{}/czti/orbit/{}'
+triggered_data_dir: '/home/hitesh/CIFT/data/local_level2/external_triggers/'
+kafka_db : '/home/hitesh/CIFT/all_gcn_kafka_alerts.db'
+trigger_yaml : '/home/hitesh/CIFT/CZTI-fast-transients/blind_search/triggered.yaml'
+skymap : '/home/hitesh/CIFT/skymap'
+
+# For downloading files
+is_on_local: True
+move_to_local: False     # If False, it copies to local, instead of moving
+local_dir_format: '/mnt/nas3_czti/czti_data/level1/{}/czti/orbit/{}'
+remote_dir_format: '/data2/czti/level2/{}/czti/orbit/{}'
+
+#Slack Updates
+slack_log_updates: False
+slack_plot_updates: False
+
+# Slack channels
+log_channel: "C04NSPE7R2Q"  #cift_log
+blind_candidate: "C04K0BH40PP"  #cift_candidates
+triggered_candidate: "C05AU89QYUB"  #triggered_search_candidates
+
+# Steps to run in pipeline
+level1_to_level2: False
+level1_to_lcs: False
+
+# For running pipeline
+rm_intermediate_files: True
+
+# Plotting flags
+detrend_plot_flag: True
+algo_plot_flag: True
+
+czt_lt_correction: True
+czt_lt_tbin: 0.064
+czt_lt_threshold: 0.8
+
+# All czt time bins should be a multiple of czt_lt_bin for lt_correction
+czt_time_bins:
+  - 0.064
+  - 0.256
+  - 1.024
+  - 4.096
+  - 16.384
+
+veto_time_bins:
+  - 1.0
+  - 4.0
+  - 16.0
+
+czt_energy_bands:
+  0: [ 20.0, 50.0 ]
+  1: [ 50.0, 100.0 ]
+  2: [ 100.0, 200.0 ]
+  3: [ 20.0, 200.0 ]
+
+veto_energy_bands:
+  0: [ 100.0, 500.0 ]
+
+veto_gains: [ 5.591, 5.594, 5.943, 5.222 ]
+veto_offsets: [ -56.741, -41.239, -41.682, -26.528 ]
+
+# For SAA and splitting
+SAA_buffer_time: 100.0
+split_min_time: 100.0
+
+# For algorithms
+czt_cutoff: 7   # Out of 20 lcs
+veto_cutoff: 4  # Out of 5 lcs
+
+# For detrending
+filtertype: 'median'    # Only 'median' and 'savgol' supported rn
+filterwidth: 100        # In seconds
+filterorder: 2          # Polynomial order for savgol fit
+
+# For bad quadrants removal
+bad_quad_frac_cutoff: 0.2
+bad_quad_dip_cutoff: 2
+
+# For Algorithms
+Cumsum-far: 1.0
+Cumsum-timespan: 4156.0
+Cumsum-orbit-window: 5
+Nsigma-N: 5
+TopN-N: 3
+
+# For superevent grouping
+superevent_group_time: 100.0
+
+# For spectrogram
+czt_emin: 20
+czt_emax: 200
+czt_ebin: 10
+veto_emin: 0
+veto_emax: 750
+veto_ebin: 10
+
+#For t90
+czt_eband: 3
+veto_eband: 0
+
+polix_energy:
+  emin: 8
+  emax: 30
+

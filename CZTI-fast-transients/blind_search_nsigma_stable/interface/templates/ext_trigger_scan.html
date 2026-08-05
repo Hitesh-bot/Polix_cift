@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIFT | External Trigger Scan</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="{{ url_for('static', filename='bootstrap5.min.css') }}" rel="stylesheet">
+    <!-- Custom styles -->
+    <link href="{{ url_for('static', filename='theme.css') }}" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="{{ url_for('static', filename='fontawesome/css/fontawesome-free-7.0.1-web/css/all.min.css') }}" rel="stylesheet">
+
+    <!-- jQuery -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.4.4/jquery.min.js"></script>
+
+
+
+</head>
+
+<body>
+    <!-- Modern Bootstrap 5 Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-lg">
+        <div class="container-fluid">
+            <!-- Brand -->
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{url_for('home')}}">
+                <span class="brand-icon me-2 fs-4">🚀</span>
+                <span class="brand-text">CIFT 2.0</span>
+            </a>
+
+            <!-- Mobile Toggle -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Navigation Content -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Navigation Links -->
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{url_for('home')}}">
+                            <i class="fas fa-home me-1"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{url_for('trighome')}}">
+                            <i class="fas fa-search me-1"></i>Triggered Search
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('orbit_tools') }}">
+                            <i class="fas fa-satellite me-1"></i>Orbit Tools
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#">
+                            <i class="fas fa-satellite-dish me-1"></i>Ext Trigger Scan
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- User Actions -->
+                <ul class="navbar-nav">
+                    {% if 'email' in session %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" 
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle me-1 fs-5"></i>
+                                <span>{{ session['first_name'] }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('admin.admin_dashboard') }}">
+                                        <i class="fas fa-cog me-2"></i>Dashboard
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="fas fa-lock me-1"></i>Login
+                            </a>
+                        </li>
+                    {% endif %}
+                    <!-- Dark Mode Toggle -->
+                    <li class="nav-item">
+                        <button id="dark-mode-toggle" class="btn btn-outline-light btn-sm ms-2" 
+                                aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+                            <i id="dark-mode-icon" class="fas fa-moon"></i>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <script src="{{ url_for('static', filename='darkmode.js') }}"></script>
+
+    <!-- Page Header -->
+    <h2 class="page-header text-center" style="padding: 10px;">
+        External Triggered Events
+    </h2>
+
+    <!-- Form for Date Range Input -->
+    <div class="container ">
+        <!-- <div class = "section"> -->
+
+        <form method="POST" action="{{ url_for('ext_trigger_scan') }}" id="ext-trigger-form">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label for="custom_range" class="form-label">Select Date Range:</label>
+                    <select name="custom_range" id="custom_range" class="form-select" onchange="toggleCustomDateFields(this.value)">
+                        <option value="custom" selected>Custom Range</option>
+                        <option value="last_day">Last Day</option>
+                        <option value="last_week">Last Week</option>
+                        <option value="last_month">Last Month</option>
+                        <option value="last_3_months">Last 3 Months</option>
+                        <option value="last_6_months">Last 6 Months</option>
+                        <option value="last_year">Last Year</option>
+                    </select>
+                </div>
+                <div class="col-md-4" id="custom-date-fields">
+                    <label for="startdate" class="form-label">Start Date:</label>
+                    <input type="date" id="startdate" name="startdate" required class="form-control">
+                </div>
+                <div class="col-md-4" id="custom-date-fields">
+                    <label for="enddate" class="form-label">End Date:</label>
+                    <input type="date" id="enddate" name="enddate" required class="form-control">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary d-block mx-auto" id="search-btn">Search</button>
+        </form>
+        <script>
+            function toggleCustomDateFields(value) {
+                const customDateFields = document.getElementById('custom-date-fields');
+                if (value === 'custom') {
+                    customDateFields.style.display = 'block';
+                } else {
+                    customDateFields.style.display = 'none';
+                }
+            }
+            // Prevent form submission except on Search button click
+            document.getElementById('ext-trigger-form').addEventListener('submit', function (e) {
+                // Only allow submit if the event was triggered by the Search button
+                if (document.activeElement.id !== 'search-btn') {
+                    e.preventDefault();
+                }
+            });
+        </script>
+        <!-- </div> -->
+    </div>
+
+    <div class="container">
+        <!-- Display Triggered Events -->
+        {% if triggered_events %}
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
+    <!-- Bootstrap 5 JS -->
+    <script src="{{ url_for('static',filename='bootstrap5.bundle.min.js') }}"></script>
+            <thead>
+                <tr>
+                    <th>Sr No.</th>
+                    <th>Trigger Time</th>
+                    <th>Mission Name</th>
+                    <th>Notice Link</th>
+                    <th>Nature</th>
+                    <th>CZTI PNG</th>
+                    <th>Veto PNG</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in triggered_events %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ event.triggertime }}</td>
+                    <td>{{ event.missionname }}</td>
+                    <td>
+                        {% if event.linktonotice %}
+                        <a href="{{ event.linktonotice }}" target="_blank">Notice</a>
+                        {% else %}-{% endif %}
+                    </td>
+                    <td>{{ event.nature }}</td>
+                    <td>
+                        {% for img in event.snapczt %}
+                        <img src="{{ url_for('serve_file', superevent_id=event.superid, filename=img) }}"
+                            style="width: 200px; height: 150px;">
+                        {% endfor %}
+                    </td>
+                    <td>
+                        {% for img in event.snapveto %}
+                        <img src="{{ url_for('serve_file', superevent_id=event.superid, filename=img) }}"
+                            style="width: 200px; height: 150px;">
+                        {% endfor %}
+                    </td>
+                    <td>{{ event.status }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-center">No triggered events found for the selected date range.</p>
+        {% endif %}
+    </div>
+</body>
+
+</html>

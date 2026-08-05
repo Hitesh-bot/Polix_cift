@@ -1,0 +1,292 @@
+<div class="card mb-4 ">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-images me-2"></i>Event Images
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if matched_files %}
+        <div class="row g-3 justify-content-center">
+            {% for file in matched_files %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="image-container text-center p-2">
+                        {% if file['pdf'] %}
+                        <a href="{{ url_for('serve_file', superevent_id=superevent_id, filename=file['pdf']) }}" 
+                           target="_blank" title="Click to view PDF">
+                            <img src="{{ url_for('serve_file', superevent_id=superevent_id, filename=file['png']) }}" 
+                                class="img-fluid" alt="Super Event Image" style="max-height: 250px; object-fit: contain; cursor: pointer;">
+                        </a>
+                        {% else %}
+                        <img src="{{ url_for('serve_file', superevent_id=superevent_id, filename=file['png']) }}" 
+                             class="img-fluid" alt="Super Event Image" style="max-height: 250px; object-fit: contain;">
+                        {% endif %}
+                    </div>
+                    <div class="card-body text-center">
+                        {% if file['pdf'] %}
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-secondary btn-sm view-plot-btn" 
+                                data-detector="{{ file['detector'] }}" 
+                                data-bin-size="{{ file['bin_size'] }}" 
+                                data-energy-band="{{ file['energy_band'] }}" 
+                                data-orbit="{{ file['orbit'] }}" 
+                                data-quadrants="{{ file['quadrants'] | join(',') }}">
+                                <i class="fas fa-chart-line me-1"></i>View Plot
+                            </button>
+                        </div>
+                        {% else %}
+                        <p class="text-muted mb-0">No matching PDF found</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle me-2"></i>No files found for this event.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-chart-line me-2"></i>Lightcurve Plot Generator
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" id="lightcurve-form" action="{{ url_for('inspect.generate_plot', superevent_id=superevent_id) }}">
+            <input type="hidden" name="superevent_id" value="{{ superevent_id }}">
+            
+            <div class="row g-4 d-flex justify-content-center">
+                <div class="col-md-2">
+                    <label for="detector" class="form-label">Detector:</label>
+                    <select class="form-select" id="detector" name="detector" required>
+                        <option value="CZT">CZT</option>
+                        <option value="VETO">Veto</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="bin_size" class="form-label">Bin Size:</label>
+                    <select name="bin_size" id="bin_size" class="form-select" required>
+                        <!-- Options populated by JavaScript -->
+                    </select>
+                </div>
+                
+                <div class="col-md-2" id="customBinSizeGroupLC" style="display:none;">
+                    <label for="customBinSizeInputLC" class="form-label">Custom Bin Size:</label>
+                    <input type="text" class="form-control" id="customBinSizeInputLC" 
+                           name="custom_bin_size" placeholder="e.g. 0.064">
+                </div>
+
+                <div class="col-md-2">
+                    <label for="energy_band" class="form-label">Energy Band:</label>
+                    <select name="energy_band" id="energy_band" class="form-select" required>
+                        <!-- Options populated by JavaScript -->
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Quadrants:</label>
+                    <div class="d-flex gap-3">
+                        {% for q in range(4) %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="quadrant" 
+                                    value="{{ q }}" id="q{{ q }}" checked>
+                            <label class="form-check-label" for="q{{ q }}">Q{{ q }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="row-md-4 d-flex justify-content-center">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-play me-1"></i>Generate Plot
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Plot container -->
+<div id="plot-container" class="card mt-4" style="display:none;">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-chart-area me-2"></i>Generated Plot
+        </h5>
+    </div>
+    <div class="card-body">
+        <div id="plot" style="width:100%; height:600px;"></div>
+    </div>
+</div>
+
+
+
+<script>
+window.config = {
+    czt_time_bins: {{ config.get('czt_time_bins', []) | tojson }},
+    veto_time_bins: {{ config.get('veto_time_bins', []) | tojson }},
+    czt_energy_bands: {{ config.get('czt_energy_bands', {}) | tojson }},
+    veto_energy_bands: {{ config.get('veto_energy_bands', {}) | tojson }}
+};
+
+    // Update bin sizes based on the selected detector
+    function updateBinSizes() {
+        const detector = document.getElementById('detector').value;
+        const binSelect = document.getElementById('bin_size');
+        binSelect.innerHTML = '';
+        const bins = detector === 'CZT' ? config.czt_time_bins : config.veto_time_bins;
+        bins.forEach(bin => {
+            let opt = document.createElement('option');
+            opt.value = bin;
+            opt.text = bin;
+            binSelect.appendChild(opt);
+        });
+        // Add 'Other' option
+        let otherOpt = document.createElement('option');
+        otherOpt.value = 'other';
+        otherOpt.text = 'Other (custom)';
+        binSelect.appendChild(otherOpt);
+        // Hide custom input by default
+        document.getElementById('customBinSizeGroupLC').style.display = 'none';
+        document.getElementById('customBinSizeInputLC').value = '';
+    }
+
+    // Update energy bands based on the selected detector
+    function updateEnergyBands() {
+        const detector = document.getElementById('detector').value;
+        const bandSelect = document.getElementById('energy_band');
+        bandSelect.innerHTML = '';
+        const bands = detector === 'CZT' ? config.czt_energy_bands : config.veto_energy_bands;
+        Object.entries(bands).forEach(([key, range]) => {
+            let opt = document.createElement('option');
+            opt.value = key;
+            opt.text = `[${range[0]}, ${range[1]}]`;
+            bandSelect.appendChild(opt);
+        });
+    }
+
+    // Event listener for detector dropdown change
+    document.getElementById('detector').addEventListener('change', () => {
+        updateBinSizes();
+        updateEnergyBands();
+    });
+
+
+    // Event listener for bin size dropdown change (custom bin size logic)
+    document.getElementById('bin_size').addEventListener('change', function() {
+        const customBinSizeGroup = document.getElementById('customBinSizeGroupLC');
+        if (this.value === 'other') {
+            customBinSizeGroup.style.display = 'block';
+        } else {
+            customBinSizeGroup.style.display = 'none';
+            document.getElementById('customBinSizeInputLC').value = '';
+        }
+    });
+
+    // Initialize dropdowns on page load
+    updateBinSizes();
+    updateEnergyBands();
+
+
+    // Handle form submission for lightcurve plot (send as JSON)
+    document.getElementById('lightcurve-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const selectedQuadrants = Array.from(
+            document.querySelectorAll('input[name="quadrant"]:checked')
+        ).map(cb => cb.value);
+
+        if (selectedQuadrants.length === 0) {
+            alert("Please select at least one quadrant.");
+            return;
+        }
+
+        // Gather all form values into a JS object
+        const detector = document.getElementById('detector').value;
+        let bin_size = document.getElementById('bin_size').value;
+        const customBinSizeInputLC = document.getElementById('customBinSizeInputLC');
+        if (bin_size === 'other') {
+            bin_size = customBinSizeInputLC.value;
+        }
+        const energy_band = document.getElementById('energy_band').value;
+        const superevent_id = document.querySelector('input[name="superevent_id"]').value;
+
+        // Compose payload
+        const payload = {
+            detector,
+            bin_size,
+            energy_band,
+            quadrants: selectedQuadrants,
+            superevent_id
+        };
+
+        fetch(this.action || `/inspect/{{ superevent_id }}/plot`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    // Display the plot container and render the plot
+                    const plotContainer = document.getElementById('plot-container');
+                    plotContainer.style.display = 'block';
+
+                    data.layout.xaxis.exponentformat = 'none';
+                    data.layout.xaxis.showexponent = 'none';
+                    Plotly.newPlot('plot', data.data, data.layout);
+                }
+            })
+            .catch(err => {
+                console.error("Error:", err);
+                alert("Error generating plot");
+            });
+    });
+
+    // Handle "View Plot" button click
+    document.querySelectorAll('.view-plot-btn').forEach(button => {
+        button.addEventListener('click', function () {
+            const detector = this.getAttribute('data-detector');
+            const binSize = this.getAttribute('data-bin-size');
+            const energyBand = this.getAttribute('data-energy-band');
+            const orbit = this.getAttribute('data-orbit');
+            const quadrants = this.getAttribute('data-quadrants').split(',');
+
+            console.log("Detector:", detector);
+            console.log("Bin Size:", binSize);
+            console.log("Energy Band:", energyBand);
+            console.log("Orbit:", orbit);
+            console.log("Quadrants:", quadrants);
+
+            fetch(`{{ url_for('inspect.generate_plot', superevent_id=superevent_id) }}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ detector, bin_size: binSize, energy_band: energyBand, orbit, quadrants })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    const plotContainer = document.getElementById('plot-container');
+                    plotContainer.style.display = 'block';
+
+                    data.layout.xaxis.exponentformat = 'none';
+                    data.layout.xaxis.showexponent = 'none';
+                    Plotly.newPlot('plot', data.data, data.layout);
+                }
+            })
+            .catch(err => {
+                console.error("Error:", err);
+                alert("Error generating plot");
+            });
+        });
+    });
+</script>

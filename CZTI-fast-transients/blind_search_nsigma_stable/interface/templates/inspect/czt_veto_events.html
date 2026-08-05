@@ -1,0 +1,77 @@
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-list me-2"></i>CZT Events
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Event Name</th>
+                        <th>Bin Size</th>
+                        <th>Algorithm</th>
+                        <th>Band No</th>
+                        <th>Significance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if czt_results_table %}
+                        {% for row in czt_results_table %}
+                        <tr>
+                            <td>{% if row.show_full_row %}{{ row.event_name }}{% endif %}</td>
+                            <td>{% if row.show_full_row %}{{ row.bin_size }}{% endif %}</td>
+                            <td>{% if row.show_full_row %}{{ row.algorithm }}{% endif %}</td>
+                            <td>{{ row.band_no }}</td>
+                            <td>{{ row.significance }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="text-muted text-center">No event detection in CZT.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-shield-alt me-2"></i>Veto Events
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+                                    <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Event Name</th>
+                        <th>Bin Size</th>
+                        <th>Algorithm</th>
+                        <th>Significance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if veto_results_table %}
+                        {% for row in veto_results_table %}
+                        <tr>
+                            <td>{{ row.event_name }}</td>
+                            <td>{{ row.bin_size }}</td>
+                            <td>{{ row.algorithm }}</td>
+                            <td>{{ row.significance }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" class="text-muted text-center">No event detection in Veto.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CIFT | Orbit Tools</title>
+    <link href="{{ url_for('static', filename='bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='theme.css') }}" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+        <div class="container">
+            <div class="navbar-header">
+                <a class="navbar-brand" href="{{url_for('home')}}">CIFT 2.0</a>
+            </div>
+            <div id="navbar" class="navbar-collapse collapse">
+                <ul class="nav navbar-nav">
+                    <li><a href="{{url_for('home')}}">Home</a></li>
+                    <li><a href="{{url_for('trighome')}}">Triggered Search</a></li>
+                    <li class="active"><a href="{{ url_for('orbit_tools') }}">Orbit Tools</a></li>
+                    <li><a href="{{ url_for('external_events.external_trigger_scan') }}">Ext Trigger Scan</a></li>
+                    {% if 'email' in session %}
+                    <li><a href="{{ url_for('admin.admin_dashboard') }}">Welcome, {{ session['first_name'] }}</a></li>
+                    <li><a href="{{ url_for('auth.logout') }}">Logout</a></li>
+                    {% else %}
+                    <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <button id="dark-mode-toggle">
+                <img id="dark-mode-icon" src="{{ url_for('static', filename='icons/moon.svg') }}"
+                    alt="Toggle Dark Mode">
+            </button>
+            <!-- Include Dark Mode Script -->
+            <script src="{{ url_for('static', filename='darkmode.js') }}"></script>
+
+        </div>
+    </nav>
+
+
+    <div class="container">
+
+        <!-- Orbit Inspection Section -->
+        <div class="section">
+            <h3>Orbit Inspection</h3>
+            <form method="POST" action="{{ url_for('orbit_inspection') }}">
+                <div class="form-group">
+                    <label for="orbit">Enter Orbit Number (e.g., 51515):</label>
+                    <input type="text" class="form-control" id="orbit" name="orbit" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit</button>
+            </form>
+        </div>
+
+        <!-- Fetch Orbit Information Section -->
+        <div class="section">
+            <h3>Fetch Orbit Information</h3>
+            <form method="POST" action="{{ url_for('orbit_tools') }}">
+                <input type="hidden" name="action" value="fetch_orbit_info">
+                <div class="form-group">
+                    <label for="orbit">Enter Orbit Number:</label>
+                    <input type="text" class="form-control" id="orbit" name="orbit" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Fetch Orbit Info</button>
+            </form>
+            {% if orbit_info %}
+            <h4>Orbit Information</h4>
+            <table class="table table-bordered">
+                <tr>
+                    <th>OBSNAME</th>
+                    <td>{{ orbit_info.obsname }}</td>
+                </tr>
+                <tr>
+                    <th>OBSID</th>
+                    <td>{{ orbit_info.obsid }}</td>
+                </tr>
+                <tr>
+                    <th>Observer</th>
+                    <td>{{ orbit_info.observer }}</td>
+                </tr>
+                <tr>
+                    <th>Object</th>
+                    <td>{{ orbit_info.obj }}</td>
+                </tr>
+                <tr>
+                    <th>RA</th>
+                    <td>{{ orbit_info.ra }}</td>
+                </tr>
+                <tr>
+                    <th>Dec</th>
+                    <td>{{ orbit_info.dec }}</td>
+                </tr>
+                <tr>
+                    <th>Exposure Time</th>
+                    <td>{{ orbit_info.exptime }}</td>
+                </tr>
+                <tr>
+                    <th>Start Time</th>
+                    <td>{{ orbit_info.tstart }}</td>
+                </tr>
+                <tr>
+                    <th>End Time</th>
+                    <td>{{ orbit_info.tend }}</td>
+                </tr>
+            </table>
+            <p>Direct Link: <a href="{{ dqr_link }}" target="_blank">{{ dqr_link }}</a></p>
+            {% endif %}
+        </div>
+
+        <!-- Time Converter Section -->
+        <div class="section">
+            <h3>Time Converter</h3>
+            <h4 style="color: red" ;>Alert! this give a approximate conversion</h4>
+            <!-- Astrosat to UTC Conversion -->
+            <div class="form-container">
+                <h4>Astrosat to UTC Conversion</h4>
+                <form method="POST" action="{{ url_for('orbit_tools') }}">
+                    <input type="hidden" name="action" value="convert_to_utc">
+                    <div class="form-group">
+                        <label for="astrosat_time">Enter Astrosat Time (seconds since 2010-01-01T00:00:00):</label>
+                        <input type="number" step="any" class="form-control" id="astrosat_time" name="astrosat_time"
+                            required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Convert to UTC</button>
+                </form>
+                {% if utc_time %}
+                <p>Converted UTC Time: <strong>{{ utc_time }}</strong></p>
+                {% endif %}
+            </div>
+
+            <!-- UTC to Astrosat Conversion -->
+            <div class="form-container">
+                <h4>UTC to Astrosat Conversion</h4>
+                <form method="POST" action="{{ url_for('orbit_tools') }}">
+                    <input type="hidden" name="action" value="convert_to_astrosat">
+                    <div class="form-group">
+                        <label for="utc_time">Enter UTC Time (YYYY-MM-DDTHH:MM:SS):</label>
+                        <input type="text" class="form-control" id="utc_time" name="utc_time"
+                            pattern="\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}" placeholder="e.g. 2024-01-01T12:00:00"
+                            required>
+
+                    </div>
+                    <button type="submit" class="btn btn-primary">Convert to Astrosat</button>
+                </form>
+                {% if astrosat_time %}
+                <p>Converted Astrosat Time: <strong>{{ astrosat_time }}</strong></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,4 @@
+{# Jinja2 macro for a smart back button that returns to the previous page #}
+{% macro smart_back_button(default_url, text="Back") %}
+    <a href="{{ request.referrer or default_url }}" class="btn btn-secondary mb-3">&larr; {{ text }}</a>
+{% endmacro %}

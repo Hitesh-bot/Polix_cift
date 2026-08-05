@@ -1,0 +1,294 @@
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <form id="gcn-form" method="POST" action="/generate_gcn" class="mb-4">
+    <div class="form-section">
+        <h3>GCN Form</h3>
+
+        <label for="processor_name">Processor Name:</label>
+        <input type="text" id="processor_name" name="processor_name" class="form-control"
+            placeholder="Enter your name e.g., Jayant Naralikar (IUCAA)" required>
+
+        <label for="grb_name">GRB Name:</label>
+        <input type="text" id="grb_name" name="grb_name" class="form-control" placeholder="GRBYYMMDDA" required>
+
+        <label for="instrument_detected">Which instrument detected?</label>
+        <select id="instrument_detected" name="instrument_detected" class="form-control" required>
+            <option value="1">CZT</option>
+            <option value="2">Veto</option>
+            <option value="3">Both</option>
+        </select>
+
+        <label for="t90_instrument">Which instrument used for T90 calculation?</label>
+        <select id="t90_instrument" name="t90_instrument" class="form-control">
+            <option value="">-- Select Instrument --</option>
+            <option value="1">CZT</option>
+            <option value="2">Veto</option>
+            <option value="3">Both</option>
+        </select>
+
+        <!-- T90 Results Selection Section -->
+        <div id="t90-selection-section" class="mt-3">
+            {% if t90_results %}
+            <div id="t90-results-container">
+                <!-- CZT Detector Results -->
+                {% if t90_results.czt and t90_results.czt|length > 0 %}
+                <div class="mb-3" id="czt-t90-block" style="display: none;">
+                    <h5>CZT Detector</h5>
+                    <label for="czt_t90_result">Select CZT T90 Result:</label>
+                    <select id="czt_t90_result" name="czt_t90_result" class="form-control mb-2">
+                        <option value="">-- Select CZT T90 --</option>
+                        {% for result in t90_results.czt %}
+                        <option value="{{ loop.index0 }}">{{ result.t90.value if result.t90 is defined and
+                            result.t90.value is defined else result.id }}</option>
+                        {% endfor %}
+                    </select>
+                    <div id="czt_t90_hidden_fields"></div>
+                </div>
+                {% endif %}
+                <!-- Veto Detector Results -->
+                {% if t90_results.veto and t90_results.veto|length > 0 %}
+                <div class="mb-3" id="veto-t90-block" style="display: none;">
+                    <h5>Veto Detector</h5>
+                    <label for="veto_t90_result">Select Veto T90 Result:</label>
+                    <select id="veto_t90_result" name="veto_t90_result" class="form-control mb-2">
+                        <option value="">-- Select Veto T90 --</option>
+                        {% for result in t90_results.veto %}
+                        <option value="{{ loop.index0 }}">{{ result.t90.value if result.t90 is defined and
+                            result.t90.value is defined else result.id }}</option>
+                        {% endfor %}
+                    </select>
+                    <div id="veto_t90_hidden_fields"></div>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div id="t90-results-container" style="display: none;">
+                <div id="t90-loading" class="text-center mt-2" style="display: none;">
+                    <div class="spinner-border" role="status">
+                        <span class="sr-only">Loading T90 results...</span>
+                    </div>
+                    <span class="ml-2">Loading T90 results...</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <label for="ml_pipeline">Did the ML pipeline trigger this GRB?</label>
+        <select id="ml_pipeline" name="ml_pipeline" class="form-control" required>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+        </select>
+
+        <label for="grb_coinsidence">How many instruments reported this GRB?</label>
+        <input type="number" id="grb_coinsidence" name="grb_coinsidence" class="form-control" min="0" required>
+
+        <label for="notice_type">What kind of notice reported this GRB?</label>
+        <select id="notice_type" name="notice_type" class="form-control">
+            <option value="0">GCN</option>
+            <option value="1">Trigger</option>
+        </select>
+
+        <div id="instrument-details-container"></div>
+
+        <label for="grb_peaks">Is there multiple peak in the lightcurve?</label>
+        <select id="grb_peaks" name="grb_peaks" class="form-control" required>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+        </select>
+
+        <label for="grb_comptons">Enter the compton counts</label>
+        <input type="number" id="grb_comptons" name="grb_comptons" class="form-control" min="0" step="any" required>
+
+        <div id="grb-characteristics-group" class="mb-3">
+            <label class="form-label" for="grb_characteristics">GRB Characteristics:</label>
+            <input type="text" id="grb_characteristics" name="grb_characteristics" class="form-control"
+                placeholder="Enter GRB characteristics (e.g., short, bright, long, faint)">
+            <small class="form-text text-muted">Enter characteristics in the sequence you want them to appear (e.g.,
+                "short bright")</small>
+        </div>
+
+        <button type="submit" name="action" value="generate_gcn" class="btn btn-primary">
+            Submit GCN Details
+        </button>
+    </div>
+</form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Helper: get t90_results from Jinja context
+    var t90ResultsData = null;
+    try {
+        t90ResultsData = {{ t90_results | tojson | safe }};
+    } catch (e) {
+        console.error('Error parsing t90_results:', e);
+        t90ResultsData = { czt: [], veto: [] };
+    }
+
+    function updateInstrumentDetails() {
+        var count = parseInt(document.getElementById('grb_coinsidence').value) || 0;
+        var noticeType = document.getElementById('notice_type').value;
+        var detailsContainer = document.getElementById('instrument-details-container');
+
+        detailsContainer.innerHTML = ''; // Clear previous fields
+
+        if (count > 0) {
+            for (var i = 0; i < count; i++) {
+                var div = document.createElement('div');
+                div.className = 'form-group mt-2';
+
+                var label = document.createElement('label');
+                label.textContent = 'Enter details for instrument ' + (i + 1) + ':';
+
+                var input = document.createElement('input');
+                input.type = 'text';
+                input.name = 'instrument_detail_' + (i + 1);
+                input.className = 'form-control instrument-detail';
+                input.required = true;
+
+                // Set placeholder based on notice type
+                input.placeholder = noticeType === '0'
+                    ? 'e.g., Fermi, J. Smith, 12345'
+                    : 'e.g., Fermi, 67890';
+
+                div.appendChild(label);
+                div.appendChild(input);
+                detailsContainer.appendChild(div);
+            }
+        }
+    }
+
+    // Initialize all form functionality
+    function initializeFormHandlers() {
+        // Set up instrument details event listeners
+        var grbCoinsidenceInput = document.getElementById('grb_coinsidence');
+        var noticeTypeSelect = document.getElementById('notice_type');
+
+        if (grbCoinsidenceInput) {
+            grbCoinsidenceInput.addEventListener('input', updateInstrumentDetails);
+            grbCoinsidenceInput.addEventListener('change', updateInstrumentDetails);
+        }
+
+        if (noticeTypeSelect) {
+            noticeTypeSelect.addEventListener('change', updateInstrumentDetails);
+        }
+
+        console.log('Instrument details event listeners attached');
+    }
+
+    // Show/hide T90 selection blocks based on instrument selection
+    function initializeT90Toggle() {
+        console.log('initializeT90Toggle called');
+        var t90InstrumentSelect = document.getElementById('t90_instrument');
+        var cztBlock = document.getElementById('czt-t90-block');
+        var vetoBlock = document.getElementById('veto-t90-block');
+
+        function updateT90Blocks() {
+            if (!t90InstrumentSelect) {
+                console.log('t90InstrumentSelect not found');
+                return;
+            }
+
+            var val = t90InstrumentSelect.value;
+
+            if (val === '1') { // CZT only
+                if (cztBlock) cztBlock.style.display = 'block';
+                if (vetoBlock) vetoBlock.style.display = 'none';
+            }
+            else if (val === '2') { // Veto only
+                if (cztBlock) cztBlock.style.display = 'none';
+                if (vetoBlock) vetoBlock.style.display = 'block';
+            }
+            else if (val === '3') { // Both
+                if (cztBlock) cztBlock.style.display = 'block';
+                if (vetoBlock) vetoBlock.style.display = 'block';
+            }
+            else { // No selection
+                if (cztBlock) cztBlock.style.display = 'none';
+                if (vetoBlock) vetoBlock.style.display = 'none';
+            }
+        }
+
+        // Initialize on page load
+        updateT90Blocks();
+
+        // Update on selection change
+        if (t90InstrumentSelect) {
+            t90InstrumentSelect.addEventListener('change', updateT90Blocks);
+        }
+    }
+
+    function updateT90HiddenFields(detector, idx) {
+        let resultsArr = t90ResultsData[detector];
+        let hiddenDiv = document.getElementById(detector + '_t90_hidden_fields');
+
+        if (!resultsArr || idx === '' || idx === null) {
+            if (hiddenDiv) hiddenDiv.innerHTML = '';
+            return;
+        }
+
+        let result = resultsArr[parseInt(idx)];
+        if (!result) {
+            return;
+        }
+
+        // Flatten nested objects for hidden fields
+        function flatten(obj, prefix = '') {
+            let items = {};
+            for (const [k, v] of Object.entries(obj)) {
+                if (typeof v === 'object' && v !== null && !Array.isArray(v)) {
+                    Object.assign(items, flatten(v, prefix + k + '_'));
+                } else {
+                    items[prefix + k] = v;
+                }
+            }
+            return items;
+        }
+
+        let flat = flatten(result);
+        let html = '';
+        for (const [k, v] of Object.entries(flat)) {
+            let value = (v !== undefined && v !== null) ? String(v) : '';
+            html += `<input type="hidden" name="${detector}_${k}" value="${value.replace(/"/g, '&quot;')}">`;
+        }
+
+        if (hiddenDiv) {
+            hiddenDiv.innerHTML = html;
+        }
+    }
+
+    function initializeT90DetailsHandlers() {
+        const cztSelect = document.getElementById('czt_t90_result');
+        const vetoSelect = document.getElementById('veto_t90_result');
+
+        if (cztSelect) {
+            cztSelect.addEventListener('change', function () {
+                updateT90HiddenFields('czt', this.value);
+            });
+        }
+        if (vetoSelect) {
+            vetoSelect.addEventListener('change', function () {
+                updateT90HiddenFields('veto', this.value);
+            });
+        }
+    }
+
+    // Make functions globally available
+    window.initializeT90Toggle = initializeT90Toggle;
+    window.initializeFormHandlers = initializeFormHandlers;
+
+    // Main initialization function
+    function initializeAllFormFunctionality() {
+        console.log('Initializing all form functionality');
+        initializeT90Toggle();
+        initializeFormHandlers();
+        initializeT90DetailsHandlers();
+    }
+
+    window.initializeAllFormFunctionality = initializeAllFormFunctionality;
+
+    // Initialize immediately
+    initializeAllFormFunctionality();
+</script>

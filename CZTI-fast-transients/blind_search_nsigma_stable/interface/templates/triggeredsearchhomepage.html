@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIFT | Triggered Search</title>
+
+    <link href="{{ url_for('static',filename='bootstrap5.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static',filename='theme.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='fontawesome/css/fontawesome-free-7.0.1-web/css/all.min.css') }}" rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- Modern Bootstrap 5 Navigation (matches homepage.html) -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold d-flex align-items-center" href="{{url_for('home')}}">
+                <span class="brand-text">CIFT 2.0</span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{url_for('home')}}">
+                            <i class="fas fa-home me-1"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="{{url_for('trighome')}}">
+                            <i class="fas fa-search me-1"></i>Triggered Search
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('orbit_tools') }}">
+                            <i class="fas fa-satellite me-1"></i>Orbit Tools
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('external_events.external_trigger_scan') }}">
+                            <i class="fas fa-satellite-dish me-1"></i>Ext Trigger Scan
+                        </a>
+                    </li>
+                </ul>
+
+                <ul class="navbar-nav">
+                    {% if 'email' in session %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1 fs-5"></i>
+                            <span>{{ session['first_name'] }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('admin.admin_dashboard') }}">
+                                    <i class="fas fa-cog me-2"></i>Dashboard
+                                </a>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.login') }}">
+                            <i class="fas fa-lock me-1"></i>Login
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    <li class="nav-item">
+                        <button id="dark-mode-toggle" class="btn btn-outline-light btn-sm ms-2"
+                            aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+                            <i id="dark-mode-icon" class="fas fa-moon"></i>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+
+    <div class="container" style="padding-top: 25px;">
+        <h2 class="text-center" style="padding-bottom: 15px;">Triggered Search</h2>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="row" style="margin-top: 20px;">
+                            <div class="col-md-12">
+                                {% for category, message in messages %}
+                                    <div class="alert alert-{{ 'danger' if category == 'error' else category }}" role="alert">
+                                        {{ message }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+        <div class="card" style="max-width: 900px; margin: 0 auto;">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-bolt me-2"></i>Run Triggered Search</h4>
+            </div>
+            <div class="card-body p-3">
+                <form method="POST" action="{{ url_for('trighome') }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="nature">Nature</label>
+                            <select name="nature" class="form-select">
+                                <option value="GRB" {% if defaults is defined and defaults.nature == 'GRB' %}selected{% endif %}>GRB</option>
+                                <option value="FRB" {% if defaults is defined and defaults.nature == 'FRB' %}selected{% endif %}>FRB</option>
+                                <option value="GW" {% if defaults is defined and defaults.nature == 'GW' %}selected{% endif %}>GW</option>
+                                <option value="EMGW" {% if defaults is defined and defaults.nature == 'EMGW' %}selected{% endif %}>EMGW</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="timeformat">Trigger Time Format</label>
+                            <select name="timeformat" id="timeformat-select" class="form-select">
+                                <option value="iso" {% if defaults is defined and defaults.timeformat == 'iso' %}selected{% endif %}>ISO UTC</option>
+                                <option value="AstroSat" {% if defaults is defined and defaults.timeformat == 'AstroSat' %}selected{% endif %}>AstroSat seconds</option>
+                                <option value="Lightcurve" {% if defaults is defined and defaults.timeformat == 'Lightcurve' %}selected{% endif %}>Lightcurve</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="triggertime_isot">Trigger Time (ISO UTC)</label>
+                            <input type="text" class="form-control" name="triggertime_isot"
+                                placeholder="2025-03-25T04:06:11.110" value="{{ defaults.triggertime_isot if defaults is defined else '' }}">
+                            <div class="form-text">Format: YYYY-MM-DDTHH:MM:SS(.sss).</div>
+                        </div>
+
+                        <div class="col-md-6" id="astrosat-seconds-group" style="display:none;">
+                            <label class="form-label" for="astrosat_seconds">Trigger Time (AstroSat seconds)</label>
+                            <input type="text" class="form-control" name="astrosat_seconds" placeholder="479583721.0"
+                                value="{{ defaults.astrosat_seconds if defaults is defined else '' }}">
+                        </div>
+
+                        <input type="hidden" name="selected_lightcurve_astro" id="selected_lightcurve_astro" value="{{ defaults.selected_lightcurve_astro if defaults is defined else '' }}">
+                        <input type="hidden" name="selected_lightcurve_iso" id="selected_lightcurve_iso" value="{{ defaults.selected_lightcurve_iso if defaults is defined else '' }}">
+
+                        <div class="col-md-3">
+                            <label class="form-label" for="ra">RA</label>
+                            <input type="text" name="ra" class="form-control" placeholder="286.633"
+                                value="{{ defaults.ra if defaults is defined else '' }}">
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label" for="dec">Dec</label>
+                            <input type="text" name="dec" class="form-control" placeholder="60.167"
+                                value="{{ defaults.dec if defaults is defined else '' }}">
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label" for="limits">Run Limits</label>
+                            <select name="limits" class="form-select">
+                                <option value="no" {% if defaults is defined and defaults.limits != 'yes' %}selected{% endif %}>No</option>
+                                <option value="yes" {% if defaults is defined and defaults.limits == 'yes' %}selected{% endif %}>Yes</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label" for="skymap">Skymap Path (GW only)</label>
+                            <input type="text" name="skymap" class="form-control"
+                                placeholder="/path/to/bayestar.multiorder.fits or skymap directory"
+                                value="{{ defaults.skymap if defaults is defined else '' }}">
+                        </div>
+
+                        <div class="col-12 d-flex justify-content-center" style="padding-top: 10px;">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-play me-2"></i>Run Search
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4" id="lightcurve-card" style="display:none;">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="fas fa-wave-square me-2"></i>Lightcurve-Assisted Trigger Selection</h4>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">Plot a lightcurve for the desired orbit, zoom into the interesting region, and click on the curve to pick the trigger time.</p>
+            <form id="plot-lightcurve-form" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label" for="lc-orbit">Orbit</label>
+                    <input type="text" class="form-control" id="lc-orbit" placeholder="56083" required>
+                    <small class="text-muted">Enter orbit number (e.g. 56083)</small>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="lc-detector">Detector</label>
+                    <select class="form-select" id="lc-detector">
+                        <option value="CZT">CZT</option>
+                        <option value="VETO">Veto</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="lc-bin-size">Bin Size</label>
+                    <select class="form-select" id="lc-bin-size"></select>
+                </div>
+                <div class="col-md-3" id="lc-custom-bin-group" style="display:none;">
+                    <label class="form-label" for="lc-custom-bin">Custom Bin Size</label>
+                    <input type="text" class="form-control" id="lc-custom-bin" placeholder="0.128">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="lc-energy-band">Energy Band</label>
+                    <select class="form-select" id="lc-energy-band"></select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Quadrants</label>
+                    <div class="d-flex gap-3 flex-wrap">
+                        {% for q in range(4) %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="lc-quadrant" value="{{ q }}" id="lc-q{{ q }}" checked>
+                            <label class="form-check-label" for="lc-q{{ q }}">Q{{ q }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="col-md-3 align-self-end">
+                    <button type="submit" class="btn btn-secondary w-100" id="plot-lightcurve-btn">
+                        <i class="fas fa-chart-line me-1"></i>Plot Lightcurve
+                    </button>
+                </div>
+            </form>
+
+            <div id="lc-plot-container" class="mt-4" style="display:none;">
+                <div id="lc-plot" style="width:100%; height:500px;"></div>
+                <div class="alert alert-success mt-3" id="selected-time-display" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static',filename='bootstrap5.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='darkmode.js') }}"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <script>
+        const lightcurveConfig = {{ plot_config | tojson }};
+        const plotLcUrl = "{{ url_for('plot_triggered_lightcurve') }}";
+        const convertLcUrl = "{{ url_for('convert_lightcurve_time') }}";
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const timeformatSelect = document.getElementById('timeformat-select');
+            const astroGroup = document.getElementById('astrosat-seconds-group');
+            const lightcurveCard = document.getElementById('lightcurve-card');
+            const astroHiddenInput = document.getElementById('selected_lightcurve_astro');
+            const isoHiddenInput = document.getElementById('selected_lightcurve_iso');
+            const isoInput = document.querySelector('input[name="triggertime_isot"]');
+
+            const toggleSections = () => {
+                const value = timeformatSelect ? timeformatSelect.value.toLowerCase() : 'iso';
+                if (astroGroup) {
+                    astroGroup.style.display = value === 'astrosat' ? 'block' : 'none';
+                }
+                if (lightcurveCard) {
+                    lightcurveCard.style.display = value === 'lightcurve' ? 'block' : 'none';
+                }
+            };
+
+            if (timeformatSelect) {
+                timeformatSelect.addEventListener('change', toggleSections);
+            }
+            toggleSections();
+
+            const detectorSelect = document.getElementById('lc-detector');
+            const binSizeSelect = document.getElementById('lc-bin-size');
+            const customBinGroup = document.getElementById('lc-custom-bin-group');
+            const customBinInput = document.getElementById('lc-custom-bin');
+            const energyBandSelect = document.getElementById('lc-energy-band');
+            const plotForm = document.getElementById('plot-lightcurve-form');
+            const plotContainer = document.getElementById('lc-plot-container');
+            const plotDiv = document.getElementById('lc-plot');
+            const selectedDisplay = document.getElementById('selected-time-display');
+
+            const populateBinOptions = () => {
+                const detector = detectorSelect.value.toUpperCase();
+                const bins = detector === 'CZT' ? (lightcurveConfig.czt_time_bins || []) : (lightcurveConfig.veto_time_bins || []);
+                binSizeSelect.innerHTML = '';
+                bins.forEach(bin => {
+                    const option = document.createElement('option');
+                    option.value = bin;
+                    option.textContent = bin;
+                    binSizeSelect.appendChild(option);
+                });
+                const otherOption = document.createElement('option');
+                otherOption.value = 'other';
+                otherOption.textContent = 'Other (custom)';
+                binSizeSelect.appendChild(otherOption);
+                customBinGroup.style.display = 'none';
+                customBinInput.value = '';
+            };
+
+            const populateEnergyBands = () => {
+                const detector = detectorSelect.value.toUpperCase();
+                const bands = detector === 'CZT' ? (lightcurveConfig.czt_energy_bands || {}) : (lightcurveConfig.veto_energy_bands || {});
+                energyBandSelect.innerHTML = '';
+                Object.entries(bands).forEach(([key, range]) => {
+                    const option = document.createElement('option');
+                    option.value = key;
+                    option.textContent = `[${range[0]}, ${range[1]}]`;
+                    energyBandSelect.appendChild(option);
+                });
+            };
+
+            if (detectorSelect) {
+                detectorSelect.addEventListener('change', () => {
+                    populateBinOptions();
+                    populateEnergyBands();
+                });
+            }
+
+            if (binSizeSelect) {
+                binSizeSelect.addEventListener('change', () => {
+                    if (binSizeSelect.value === 'other') {
+                        customBinGroup.style.display = 'block';
+                    } else {
+                        customBinGroup.style.display = 'none';
+                        customBinInput.value = '';
+                    }
+                });
+            }
+
+            populateBinOptions();
+            populateEnergyBands();
+
+            const getSelectedQuadrants = () => Array.from(document.querySelectorAll('input[name="lc-quadrant"]:checked')).map(cb => cb.value);
+
+            const attachPlotClickHandler = () => {
+                if (!plotDiv) return;
+                if (typeof plotDiv.removeAllListeners === 'function') {
+                    plotDiv.removeAllListeners('plotly_click');
+                }
+                plotDiv.on('plotly_click', function(eventData) {
+                    const point = eventData?.points?.[0];
+                    if (!point) return;
+                    const astroSeconds = point.x;
+                    fetch(convertLcUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ astrosat_seconds: astroSeconds })
+                    })
+                    .then(resp => resp.json())
+                    .then(data => {
+                        if (data.error) {
+                            alert(data.error);
+                            return;
+                        }
+                        const isoValue = data.iso;
+                        const astroVal = data.astrosat_seconds;
+                        if (astroHiddenInput) astroHiddenInput.value = astroVal;
+                        if (isoHiddenInput) isoHiddenInput.value = isoValue;
+                        if (isoInput) isoInput.value = isoValue;
+                        if (selectedDisplay) {
+                            selectedDisplay.textContent = `Selected AstroSat time ${parseFloat(astroVal).toFixed(3)} s (≈ ${isoValue})`;
+                            selectedDisplay.style.display = 'block';
+                        }
+                    })
+                    .catch(() => alert('Failed to convert AstroSat time.'));
+                });
+            };
+
+            if (plotForm) {
+                plotForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const quadrants = getSelectedQuadrants();
+                    if (!quadrants.length) {
+                        alert('Select at least one quadrant.');
+                        return;
+                    }
+                    const payload = {
+                        orbit: document.getElementById('lc-orbit').value,
+                        detector: detectorSelect.value,
+                        bin_size: binSizeSelect.value,
+                        custom_bin_size: customBinInput.value,
+                        energy_band: energyBandSelect.value,
+                        quadrants
+                    };
+
+                    fetch(plotLcUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(resp => resp.json())
+                    .then(data => {
+                        if (data.error) {
+                            alert(data.error);
+                            return;
+                        }
+                        if (plotContainer) plotContainer.style.display = 'block';
+                        Plotly.newPlot('lc-plot', data.data, data.layout);
+                        attachPlotClickHandler();
+                    })
+                    .catch(() => alert('Failed to plot lightcurve.'));
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>
